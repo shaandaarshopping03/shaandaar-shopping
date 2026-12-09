@@ -137,13 +137,17 @@ async function checkAdmin() {
     .eq("user_id", session.user.id)
     .maybeSingle();
 
-  if (adminError || !admin) {
+  if (adminError) {
+    showMessage("Admin check error: " + adminError.message, true);
+    return;
+}
+
+if (!admin) {
+    showMessage("Admin record not found. Login User ID: " + session.user.id, true);
     await db.auth.signOut();
-    showMessage("This account does not have admin permission.", true);
     return;
   }
-
-  document.getElementById("loginSection").classList.add("hidden");
+ document.getElementById("loginSection").classList.add("hidden");
   document.getElementById("adminSection").classList.remove("hidden");
   await loadProducts();
 }
