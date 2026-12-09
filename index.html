@@ -1,10 +1,12 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SHAANDAAR SHOPPING</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#fff5fa;color:#333}
@@ -15,8 +17,7 @@ header p{margin:8px 0 0}
 nav{background:#fff;display:flex;justify-content:center;
 gap:18px;padding:13px;flex-wrap:wrap}
 nav a{color:#c2185b;text-decoration:none;font-weight:bold}
-.hero{text-align:center;padding:28px 15px;
-background:#ffe1ed}
+.hero{text-align:center;padding:28px 15px;background:#ffe1ed}
 .hero h2{color:#b01858;margin:5px}
 .hero p{margin:8px}
 .section{padding:18px 12px}
@@ -27,7 +28,8 @@ gap:13px;max-width:900px;margin:auto}
 box-shadow:0 2px 9px #0001;text-align:center}
 .photo{height:115px;border-radius:10px;background:#fff0f6;
 display:flex;align-items:center;justify-content:center;
-font-size:55px;margin-bottom:10px}
+font-size:48px;margin-bottom:10px;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:contain}
 .card h3{font-size:15px;min-height:36px;margin:7px 0}
 .mrp{color:#888;text-decoration:line-through;font-size:13px}
 .price{color:#c2185b;font-size:21px;font-weight:bold}
@@ -39,7 +41,8 @@ background:#c2185b;color:white;font-weight:bold;cursor:pointer}
 max-width:650px;margin:15px auto;box-shadow:0 2px 9px #0001}
 .cart-item{display:flex;justify-content:space-between;
 gap:8px;padding:10px 0;border-bottom:1px solid #eee}
-.qty button{padding:5px 10px;margin:0 3px}
+.qty{display:flex;align-items:center;gap:7px}
+.qty button{padding:5px 10px}
 .total{font-size:20px;font-weight:bold;color:#c2185b;
 text-align:right;margin-top:14px}
 .whatsapp{background:#168b45;width:100%;margin-top:15px;
@@ -47,11 +50,13 @@ font-size:16px}
 footer{background:#3b2631;color:white;text-align:center;
 padding:22px 12px;margin-top:25px}
 footer a{color:#ffe1ed}
+.status{text-align:center;padding:15px;color:#9b2458}
 @media(max-width:380px){
 .products{grid-template-columns:1fr}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -74,7 +79,9 @@ footer a{color:#ffe1ed}
 
 <section class="section" id="products">
 <h2>Our Products</h2>
-<div class="products" id="productList"></div>
+<div class="products" id="productList">
+<p class="status">Loading products...</p>
+</div>
 </section>
 
 <section class="section" id="cart">
@@ -82,7 +89,7 @@ footer a{color:#ffe1ed}
 <div class="cart">
 <div id="cartItems">Your cart is empty.</div>
 <div class="total" id="total">Total: ₹0</div>
-<button class="whatsapp" onclick="orderWhatsApp()">
+<button class="whatsapp" id="whatsappButton">
 Order on WhatsApp
 </button>
 </div>
@@ -108,107 +115,228 @@ Join Our WhatsApp Channel
 <p>Thank you for shopping with us!</p>
 </footer>
 
-<script>
-const products = [
-{id:1,name:"Hair Oil Applicator Double Sided Comb",
-mrp:399,price:159,icon:"🪮"},
-{id:2,name:"Colour Changing Foundation Stick",
-mrp:799,price:199,icon:"💄"},
-{id:3,name:"One Power Readers",
-mrp:null,price:99,icon:"👓"},
-{id:4,name:"Automatic Square Shape Sensor Light",
-mrp:199,price:99,icon:"💡"},
-{id:5,name:"Silicone Ice Face Roller",
-mrp:99,price:45,icon:"🧊"}
-];
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+<script>
+// Use the same Supabase project and public key as admin.html.
+const SUPABASE_URL = "https://dgwgtlwpudsrmscaszpo.supabase.co";
+const SUPABASE_ANON_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+let products = [];
 let cart = [];
 
-function showProducts(){
-const list=document.getElementById("productList");
-list.innerHTML=products.map(p=>{
-const discount=p.mrp
-? Math.round((p.mrp-p.price)/p.mrp*100)
-: null;
-return `
-<div class="card">
-<div class="photo">${p.icon}</div>
-<h3>${p.name}</h3>
-${p.mrp ? `<div class="mrp">MRP ₹${p.mrp}</div>` : ""}
-<div class="price">₹${p.price}</div>
-${discount!==null ? `<div class="discount">${discount}% OFF</div>` : ""}
-<button onclick="addToCart(${p.id})">Add to Cart</button>
-</div>`;
-}).join("");
+const productList = document.getElementById("productList");
+
+function makeElement(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
 }
 
-function addToCart(id){
-const item=cart.find(x=>x.id===id);
-if(item){item.qty++;}
-else{
-const product=products.find(x=>x.id===id);
-cart.push({...product,qty:1});
+async function loadProducts() {
+  productList.replaceChildren(
+    makeElement("p", "status", "Loading products...")
+  );
+
+  const { data, error } = await db
+    .from("products")
+    .select("id,name,description,mrp,selling_price,image_url,category,stock")
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Product loading error:", error);
+    productList.replaceChildren(
+      makeElement("p", "status",
+        "Products load nahi ho rahe. Please try again later.")
+    );
+    return;
+  }
+
+  products = (data || []).filter(
+    p => Number(p.stock) > 0 && Number(p.selling_price) >= 0
+  );
+
+  showProducts();
 }
+
+function showProducts() {
+  productList.replaceChildren();
+
+  if (products.length === 0) {
+    productList.appendChild(
+      makeElement("p", "status", "Abhi products available nahi hain.")
+    );
+    return;
+  }
+
+  products.forEach(product => {
+    const card = makeElement("div", "card");
+    const photo = makeElement("div", "photo");
+
+    if (product.image_url) {
+      const img = document.createElement("img");
+      img.src = product.image_url;
+      img.alt = product.name || "Product photo";
+      img.loading = "lazy";
+      img.onerror = () => {
+        photo.textContent = "🛍️";
+      };
+      photo.appendChild(img);
+    } else {
+      photo.textContent = "🛍️";
+    }
+
+    card.appendChild(photo);
+    card.appendChild(makeElement("h3", "", product.name || "Product"));
+
+    const mrp = Number(product.mrp);
+    const price = Number(product.selling_price);
+
+    if (product.mrp !== null && product.mrp !== "" &&
+        Number.isFinite(mrp) && mrp > price) {
+      card.appendChild(makeElement("div", "mrp", "MRP ₹" + mrp));
+
+      const discount = Math.round((mrp - price) / mrp * 100);
+      card.appendChild(
+        makeElement("div", "discount", discount + "% OFF")
+      );
+    }
+
+    card.appendChild(makeElement("div", "price", "₹" + price));
+
+    const button = makeElement("button", "", "Add to Cart");
+    button.addEventListener("click", () => addToCart(product.id));
+    card.appendChild(button);
+
+    productList.appendChild(card);
+  });
+}
+
+function addToCart(id) {
+  const product = products.find(p => String(p.id) === String(id));
+  if (!product) return;
+
+  const item = cart.find(x => String(x.id) === String(id));
+
+  if (item) {
+    if (item.qty >= Number(product.stock)) {
+      alert("Available stock se zyada quantity add nahi kar sakte.");
+      return;
+    }
+    item.qty++;
+  } else {
+    cart.push({
+      id: product.id,
+      name: product.name,
+      price: Number(product.selling_price),
+      qty: 1
+    });
+  }
+
+  showCart();
+}
+
+function changeQty(id, change) {
+  const item = cart.find(x => String(x.id) === String(id));
+  if (!item) return;
+
+  if (change > 0) {
+    const product = products.find(p => String(p.id) === String(id));
+    if (!product || item.qty >= Number(product.stock)) {
+      alert("Available stock se zyada quantity add nahi kar sakte.");
+      return;
+    }
+  }
+
+  item.qty += change;
+
+  if (item.qty <= 0) {
+    cart = cart.filter(x => String(x.id) !== String(id));
+  }
+
+  showCart();
+}
+
+function showCart() {
+  const area = document.getElementById("cartItems");
+  area.replaceChildren();
+
+  if (cart.length === 0) {
+    area.textContent = "Your cart is empty.";
+    document.getElementById("total").textContent = "Total: ₹0";
+    return;
+  }
+
+  cart.forEach(item => {
+    const row = makeElement("div", "cart-item");
+    const details = makeElement("div");
+    details.appendChild(makeElement("b", "", item.name));
+    details.appendChild(
+      makeElement("div", "", "₹" + item.price + " × " + item.qty)
+    );
+
+    const controls = makeElement("div", "qty");
+
+    const minus = makeElement("button", "", "−");
+    minus.addEventListener("click", () => changeQty(item.id, -1));
+
+    const count = makeElement("span", "", String(item.qty));
+
+    const plus = makeElement("button", "", "+");
+    plus.addEventListener("click", () => changeQty(item.id, 1));
+
+    controls.append(minus, count, plus);
+    row.append(details, controls);
+    area.appendChild(row);
+  });
+
+  const total = cart.reduce(
+    (sum, item) => sum + item.price * item.qty, 0
+  );
+
+  document.getElementById("total").textContent = "Total: ₹" + total;
+}
+
+function orderWhatsApp() {
+  if (cart.length === 0) {
+    alert("Please add products to your cart first.");
+    return;
+  }
+
+  let message = "Hello SHAANDAAR SHOPPING! I want to order:\n\n";
+
+  cart.forEach(item => {
+    message += item.name + " - " + item.qty +
+      " x Rs." + item.price +
+      " = Rs." + (item.qty * item.price) + "\n";
+  });
+
+  const total = cart.reduce(
+    (sum, item) => sum + item.price * item.qty, 0
+  );
+
+  message += "\nTotal: Rs." + total;
+  message += "\n\nPlease confirm my order.";
+
+  const url = "https://wa.me/918766687823?text=" +
+    encodeURIComponent(message);
+
+  window.open(url, "_blank");
+}
+
+document.getElementById("whatsappButton")
+  .addEventListener("click", orderWhatsApp);
+
 showCart();
-}
-
-function changeQty(id,change){
-const item=cart.find(x=>x.id===id);
-if(!item)return;
-item.qty+=change;
-if(item.qty<=0){
-cart=cart.filter(x=>x.id!==id);
-}
-showCart();
-}
-
-function showCart(){
-const area=document.getElementById("cartItems");
-if(cart.length===0){
-area.innerHTML="Your cart is empty.";
-document.getElementById("total").innerText="Total: ₹0";
-return;
-}
-area.innerHTML=cart.map(item=>`
-<div class="cart-item">
-<div>
-<b>${item.name}</b><br>
-₹${item.price} × ${item.qty}
-</div>
-<div class="qty">
-<button onclick="changeQty(${item.id},-1)">−</button>
-${item.qty}
-<button onclick="changeQty(${item.id},1)">+</button>
-</div>
-</div>`).join("");
-
-const total=cart.reduce((sum,item)=>
-sum+item.price*item.qty,0);
-document.getElementById("total").innerText=
-"Total: ₹"+total;
-}
-
-function orderWhatsApp(){
-if(cart.length===0){
-alert("Please add products to your cart first.");
-return;
-}
-let message="Hello SHAANDAAR SHOPPING! I want to order:\n\n";
-cart.forEach(item=>{
-message+=item.name+" - "+item.qty+
-" x Rs."+item.price+
-" = Rs."+(item.qty*item.price)+"\n";
-});
-const total=cart.reduce((sum,item)=>
-sum+item.price*item.qty,0);
-message+="\nTotal: Rs."+total;
-message+="\n\nPlease confirm my order.";
-window.open("https://wa.me/918766687823?text="+
-encodeURIComponent(message),"_blank");
-}
-
-showProducts();
-showCart();
+loadProducts();
 </script>
+
 </body>
 </html>
