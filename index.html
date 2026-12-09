@@ -8,26 +8,48 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#fff5fa;color:#333}
-header{background:linear-gradient(120deg,#c2185b,#e9ad45);color:white;text-align:center;padding:25px 12px}
-header h1{margin:0;font-size:27px;letter-spacing:1px}
+header{background:linear-gradient(120deg,#c2185b,#e9ad45);
+color:white;text-align:center;padding:22px 12px}
+header h1{margin:0;font-size:27px}
 header p{margin:8px 0 0}
-nav{background:#8e1749;padding:13px;text-align:center}
-nav a{color:white;text-decoration:none;margin:0 8px;font-weight:bold}
-.hero{text-align:center;padding:35px 15px;background:#ffe0ed}
-.hero h2{color:#a31550;font-size:27px}
-.hero p{line-height:1.6}
-.btn{display:inline-block;background:#c2185b;color:white;padding:12px 22px;border-radius:25px;text-decoration:none;margin-top:10px;border:0;font-size:15px;cursor:pointer}
-section{padding:25px 15px;text-align:center}
-h2{color:#a31550}
-.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.category{background:white;padding:20px 8px;border-radius:12px;box-shadow:0 2px 8px #eacbd8}
-.product{background:white;margin:12px auto;padding:20px;border-radius:12px;max-width:350px;box-shadow:0 2px 8px #eacbd8}
-.product p{line-height:1.5}
-.cart-item{background:white;margin:10px auto;padding:15px;border-radius:10px;max-width:400px;box-shadow:0 2px 8px #eacbd8}
-.cart-item button{padding:6px 12px;border:0;border-radius:5px;background:#f4d3e0;cursor:pointer}
-#cartTotal{font-size:22px;color:#a31550;font-weight:bold}
-footer{background:#8e1749;color:white;text-align:center;padding:22px 10px;line-height:1.8}
-footer a{color:#ffe09b}
+nav{background:#fff;display:flex;justify-content:center;
+gap:18px;padding:13px;flex-wrap:wrap}
+nav a{color:#c2185b;text-decoration:none;font-weight:bold}
+.hero{text-align:center;padding:28px 15px;
+background:#ffe1ed}
+.hero h2{color:#b01858;margin:5px}
+.hero p{margin:8px}
+.section{padding:18px 12px}
+.section h2{text-align:center;color:#b01858}
+.products{display:grid;grid-template-columns:repeat(2,1fr);
+gap:13px;max-width:900px;margin:auto}
+.card{background:white;border-radius:13px;padding:12px;
+box-shadow:0 2px 9px #0001;text-align:center}
+.photo{height:115px;border-radius:10px;background:#fff0f6;
+display:flex;align-items:center;justify-content:center;
+font-size:55px;margin-bottom:10px}
+.card h3{font-size:15px;min-height:36px;margin:7px 0}
+.mrp{color:#888;text-decoration:line-through;font-size:13px}
+.price{color:#c2185b;font-size:21px;font-weight:bold}
+.discount{color:#16833c;font-size:12px;font-weight:bold}
+button{border:0;border-radius:8px;padding:10px;
+background:#c2185b;color:white;font-weight:bold;cursor:pointer}
+.card button{width:100%;margin-top:9px}
+.cart{background:white;border-radius:12px;padding:15px;
+max-width:650px;margin:15px auto;box-shadow:0 2px 9px #0001}
+.cart-item{display:flex;justify-content:space-between;
+gap:8px;padding:10px 0;border-bottom:1px solid #eee}
+.qty button{padding:5px 10px;margin:0 3px}
+.total{font-size:20px;font-weight:bold;color:#c2185b;
+text-align:right;margin-top:14px}
+.whatsapp{background:#168b45;width:100%;margin-top:15px;
+font-size:16px}
+footer{background:#3b2631;color:white;text-align:center;
+padding:22px 12px;margin-top:25px}
+footer a{color:#ffe1ed}
+@media(max-width:380px){
+.products{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -39,156 +61,154 @@ footer a{color:#ffe09b}
 
 <nav>
 <a href="#home">Home</a>
-<a href="#categories">Categories</a>
 <a href="#products">Products</a>
 <a href="#cart">My Cart</a>
 <a href="#contact">Contact</a>
 </nav>
 
-<div class="hero" id="home">
-<h2>Welcome to Shaandaar Shopping</h2>
-<p>Your Favourite Online Shopping Destination</p>
-<p>Beautiful Products | Best Prices | Great Offers</p>
-<a class="btn" href="#products">Start Shopping</a>
-</div>
-
-<section id="categories">
-<h2>Our Categories</h2>
-<div class="categories">
-<div class="category">🏠 Home & Decor</div>
-<div class="category">💄 Beauty & Personal Care</div>
-<div class="category">👜 Fashion & Accessories</div>
-<div class="category">🎁 Gift Items</div>
-<div class="category">🧸 Kids Products</div>
-<div class="category">⚡ Electronics</div>
-<div class="category">📚 Stationery</div>
-<div class="category">🍽️ Kitchen Products</div>
-</div>
+<section class="hero" id="home">
+<h2>Welcome to SHAANDAAR SHOPPING</h2>
+<p>Best Products • Best Prices • Easy Shopping</p>
+<p>Shop More, Save More!</p>
 </section>
 
-<section id="products">
-<h2>Featured Products</h2>
-
-<div class="product">
-<h3>👜 Golden Mini Party Bag</h3>
-<p>Beautiful Golden Finish with Detachable Chain</p>
-<h3>₹250</h3>
-<button class="btn" onclick="addToCart()">Add to Cart</button>
-</div>
-
+<section class="section" id="products">
+<h2>Our Products</h2>
+<div class="products" id="productList"></div>
 </section>
 
-<section id="cart">
-<h2>🛒 My Shopping Cart</h2>
+<section class="section" id="cart">
+<h2>My Shopping Cart</h2>
+<div class="cart">
 <div id="cartItems">Your cart is empty.</div>
-<p id="cartTotal">Total: ₹0</p>
-<button class="btn" onclick="orderWhatsApp()">Order on WhatsApp</button>
+<div class="total" id="total">Total: ₹0</div>
+<button class="whatsapp" onclick="orderWhatsApp()">
+Order on WhatsApp
+</button>
+</div>
 </section>
 
-<section>
-<h2>Join Our WhatsApp Channel</h2>
-<p>Get Latest Products, Offers and Updates!</p>
-<a class="btn" href="https://whatsapp.com/channel/0029Vb6wfg29MF963Sj0pY24">Join Channel</a>
+<section class="section" id="contact">
+<h2>Contact Us</h2>
+<p style="text-align:center">
+Mobile: 8830525681<br>
+WhatsApp Orders: 8766687823<br>
+Address: Ekta Residency, 2nd Floor,
+High School Road, Miraj
+</p>
+<p style="text-align:center">
+<a href="https://whatsapp.com/channel/0029Vb6wfg29MF963Sj0pY24">
+Join Our WhatsApp Channel
+</a>
+</p>
 </section>
 
-<footer id="contact">
-<h2 style="color:white">Contact Us</h2>
-<p>SHAANDAAR SHOPPING</p>
-<p>Contact Number: 8830525681</p>
-<p>Business WhatsApp Orders: 8766687823</p>
-<p>Ekta Residency, 2nd Floor, High School Road, Miraj</p>
-<p>© 2026 SHAANDAAR SHOPPING</p>
+<footer>
+<h3>SHAANDAAR SHOPPING</h3>
+<p>Thank you for shopping with us!</p>
 </footer>
 
 <script>
+const products = [
+{id:1,name:"Hair Oil Applicator Double Sided Comb",
+mrp:399,price:159,icon:"🪮"},
+{id:2,name:"Colour Changing Foundation Stick",
+mrp:799,price:199,icon:"💄"},
+{id:3,name:"One Power Readers",
+mrp:null,price:99,icon:"👓"},
+{id:4,name:"Automatic Square Shape Sensor Light",
+mrp:199,price:99,icon:"💡"},
+{id:5,name:"Silicone Ice Face Roller",
+mrp:99,price:45,icon:"🧊"}
+];
+
 let cart = [];
 
-function addToCart(){
-  let item = cart.find(p => p.name === "Golden Mini Party Bag");
-
-  if(item){
-    item.qty++;
-  }else{
-    cart.push({
-      name:"Golden Mini Party Bag",
-      price:250,
-      qty:1
-    });
-  }
-
-  updateCart();
-  alert("Product added to your cart!");
+function showProducts(){
+const list=document.getElementById("productList");
+list.innerHTML=products.map(p=>{
+const discount=p.mrp
+? Math.round((p.mrp-p.price)/p.mrp*100)
+: null;
+return `
+<div class="card">
+<div class="photo">${p.icon}</div>
+<h3>${p.name}</h3>
+${p.mrp ? `<div class="mrp">MRP ₹${p.mrp}</div>` : ""}
+<div class="price">₹${p.price}</div>
+${discount!==null ? `<div class="discount">${discount}% OFF</div>` : ""}
+<button onclick="addToCart(${p.id})">Add to Cart</button>
+</div>`;
+}).join("");
 }
 
-function updateCart(){
-  let box = document.getElementById("cartItems");
-  let total = 0;
-
-  if(cart.length === 0){
-    box.innerHTML = "Your cart is empty.";
-  }else{
-    box.innerHTML = cart.map((item,index) => {
-      total += item.price * item.qty;
-
-      return `
-      <div class="cart-item">
-        <b>${item.name}</b>
-        <p>Price: ₹${item.price}</p>
-        <button onclick="changeQty(${index},-1)">−</button>
-        ${item.qty}
-        <button onclick="changeQty(${index},1)">+</button>
-        <p>Subtotal: ₹${item.price * item.qty}</p>
-        <button onclick="removeItem(${index})">Remove</button>
-      </div>`;
-    }).join("");
-  }
-
-  document.getElementById("cartTotal").innerText =
-    "Total: ₹" + total;
+function addToCart(id){
+const item=cart.find(x=>x.id===id);
+if(item){item.qty++;}
+else{
+const product=products.find(x=>x.id===id);
+cart.push({...product,qty:1});
+}
+showCart();
 }
 
-function changeQty(index,amount){
-  cart[index].qty += amount;
-
-  if(cart[index].qty <= 0){
-    cart.splice(index,1);
-  }
-
-  updateCart();
+function changeQty(id,change){
+const item=cart.find(x=>x.id===id);
+if(!item)return;
+item.qty+=change;
+if(item.qty<=0){
+cart=cart.filter(x=>x.id!==id);
+}
+showCart();
 }
 
-function removeItem(index){
-  cart.splice(index,1);
-  updateCart();
+function showCart(){
+const area=document.getElementById("cartItems");
+if(cart.length===0){
+area.innerHTML="Your cart is empty.";
+document.getElementById("total").innerText="Total: ₹0";
+return;
+}
+area.innerHTML=cart.map(item=>`
+<div class="cart-item">
+<div>
+<b>${item.name}</b><br>
+₹${item.price} × ${item.qty}
+</div>
+<div class="qty">
+<button onclick="changeQty(${item.id},-1)">−</button>
+${item.qty}
+<button onclick="changeQty(${item.id},1)">+</button>
+</div>
+</div>`).join("");
+
+const total=cart.reduce((sum,item)=>
+sum+item.price*item.qty,0);
+document.getElementById("total").innerText=
+"Total: ₹"+total;
 }
 
 function orderWhatsApp(){
-  if(cart.length === 0){
-    alert("Please add a product to your cart first.");
-    return;
-  }
-
-  let total = 0;
-  let message = "Hello SHAANDAAR SHOPPING! I want to place an order:\n\n";
-
-  cart.forEach(item => {
-    let subtotal = item.price * item.qty;
-    total += subtotal;
-
-    message += item.name +
-      "\nQuantity: " + item.qty +
-      "\nPrice: ₹" + subtotal + "\n\n";
-  });
-
-  message += "Total Amount: ₹" + total;
-  message += "\n\nPlease confirm my order. Thank you!";
-
-  let url = "https://wa.me/918766687823?text=" +
-    encodeURIComponent(message);
-
-  window.open(url,"_blank");
+if(cart.length===0){
+alert("Please add products to your cart first.");
+return;
 }
-</script>
+let message="Hello SHAANDAAR SHOPPING! I want to order:\n\n";
+cart.forEach(item=>{
+message+=item.name+" - "+item.qty+
+" x Rs."+item.price+
+" = Rs."+(item.qty*item.price)+"\n";
+});
+const total=cart.reduce((sum,item)=>
+sum+item.price*item.qty,0);
+message+="\nTotal: Rs."+total;
+message+="\n\nPlease confirm my order.";
+window.open("https://wa.me/918766687823?text="+
+encodeURIComponent(message),"_blank");
+}
 
+showProducts();
+showCart();
+</script>
 </body>
 </html>
