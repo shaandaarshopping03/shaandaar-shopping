@@ -379,6 +379,7 @@ console.log("Cart items:", cart);
   const whatsappWindow = window.open("about:blank", "_blank");
 
   try {
+alert("Saving order to Supabase...");
     const { error } = await db
       .from("orders")
       .insert([{
