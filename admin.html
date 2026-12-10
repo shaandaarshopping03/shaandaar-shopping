@@ -558,6 +558,54 @@ async function loadOrders() {
   });
 }
 
+async function loadSalesDashboard() {
+  const { data, error } = await db
+    .from("orders")
+    .select("total, status, created_at");
+
+  if (error) {
+    showMessage("Dashboard error: " + error.message, true);
+    return;
+  }
+
+  const orders = data || [];
+
+  const pending = orders.filter(order =>
+    String(order.status || "").toLowerCase() === "pending"
+  );
+
+  const delivered = orders.filter(order =>
+    String(order.status || "").toLowerCase() === "delivered"
+  );
+
+  const sales = delivered.reduce((sum, order) => {
+    return sum + (Number(order.total) || 0);
+  }, 0);
+
+  const now = new Date();
+
+  const todayOrders = orders.filter(order => {
+    if (!order.created_at) return false;
+
+    const date = new Date(order.created_at);
+
+    return date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate();
+  }).length;
+
+  document.getElementById("totalOrders").textContent = orders.length;
+  document.getElementById("pendingOrders").textContent = pending.length;
+  document.getElementById("deliveredOrders").textContent = delivered.length;
+
+  document.getElementById("totalSales").textContent =
+    "₹" + sales.toLocaleString("en-IN", {
+      maximumFractionDigits: 2
+    });
+
+  document.getElementById("todayOrders").textContent = todayOrders;
+}
+
 checkAdmin();
 </script>
 </body>
