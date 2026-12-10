@@ -28,6 +28,30 @@ button:disabled{opacity:.5}
 .hidden{display:none}
 label{font-weight:bold;font-size:14px}
 .actions{display:flex;flex-wrap:wrap}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.dashboard-grid .card {
+  background: #fff0f6;
+  text-align: center;
+  margin: 0;
+  padding: 14px;
+}
+
+.dashboard-grid h3 {
+  font-size: 14px;
+  color: #8e2450;
+}
+
+.dashboard-grid h2 {
+  font-size: 25px;
+  margin-bottom: 5px;
+}
+
 </style>
 </head>
 <body>
