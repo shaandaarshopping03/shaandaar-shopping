@@ -435,6 +435,93 @@ function resetForm() {
   document.getElementById("saveBtn").textContent = "Save Product";
 }
 
+async function loadOrders() {
+  const list = document.getElementById("ordersList");
+  list.textContent = "Loading orders...";
+
+  const { data, error } = await db
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent = "Orders error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.textContent = "Abhi koi order nahi hai.";
+    return;
+  }
+
+  list.innerHTML = "";
+
+  data.forEach(order => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const details = document.createElement("div");
+
+    const items = typeof order.items === "string"
+      ? order.items
+      : JSON.stringify(order.items ?? "");
+
+    details.innerHTML = `
+      <h3>Order Details</h3>
+      <p><b>Customer:</b> ${escapeHtml(order.customer_name)}</p>
+      <p><b>Mobile:</b> ${escapeHtml(order.phone)}</p>
+      <p><b>Address:</b> ${escapeHtml(order.address)}</p>
+      <p><b>Products:</b> ${escapeHtml(items)}</p>
+      <p><b>Total:</b> ₹${escapeHtml(order.total)}</p>
+      <p><b>Payment:</b> ${escapeHtml(order.payment_method)}</p>
+      <p><b>Date:</b> ${escapeHtml(order.created_at)}</p>
+      <p><b>Current Status:</b> ${escapeHtml(order.status)}</p>
+    `;
+
+    const select = document.createElement("select");
+
+    [
+      "Pending",
+      "Confirmed",
+      "Shipped",
+      "Delivered",
+      "Cancelled"
+    ].forEach(status => {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status;
+      option.selected = order.status === status;
+      select.appendChild(option);
+    });
+
+    const button = document.createElement("button");
+    button.textContent = "Update Status";
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.textContent = "Updating...";
+
+      const { error } = await db
+        .from("orders")
+        .update({ status: select.value })
+        .eq("id", order.id);
+
+      if (error) {
+        showMessage("Status update failed: " + error.message, true);
+        button.disabled = false;
+        button.textContent = "Update Status";
+        return;
+      }
+
+      showMessage("Order status updated successfully!");
+      await loadOrders();
+    });
+
+    card.append(details, select, button);
+    list.appendChild(card);
+  });
+}
+
 checkAdmin();
 </script>
 </body>
