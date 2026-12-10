@@ -157,7 +157,8 @@ if (!admin) {
   }
  document.getElementById("loginSection").classList.add("hidden");
   document.getElementById("adminSection").classList.remove("hidden");
-  await loadProducts();
+await loadProducts();
+await loadOrders();
 }
 
 async function login() {
