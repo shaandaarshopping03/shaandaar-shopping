@@ -217,6 +217,19 @@ if (product.description) {
     }
 
     card.appendChild(makeElement("div", "price", "₹" + price));
+const stock = Number(product.stock) || 0;
+
+const stockText = stock === 0
+  ? "Out of Stock"
+  : stock <= 3
+    ? "Only " + stock + " left!"
+    : "Stock: " + stock + " pieces available";
+
+const stockInfo = makeElement("p", "", stockText);
+stockInfo.style.fontSize = "12px";
+stockInfo.style.color = stock === 0 ? "#c2185b" : "#16833c";
+stockInfo.style.fontWeight = "bold";
+card.appendChild(stockInfo);
 
     const button = makeElement("button", "", "Add to Cart");
     button.addEventListener("click", () => addToCart(product.id));
