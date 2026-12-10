@@ -376,8 +376,7 @@ alert("Database object: " + typeof db);
   const button = document.getElementById("whatsappButton");
   button.disabled = true;
   button.textContent = "Saving Order...";
-
-  const whatsappWindow = window.open("about:blank", "_blank");
+ 
 
   try {
 alert("Saving order to Supabase...");
@@ -394,39 +393,30 @@ alert("Saving order to Supabase...");
       }]);
 
     if (error) {
-      console.error("Order save error:", error);
-      if (whatsappWindow) whatsappWindow.close();
-      alert("Order save nahi hua: " + error.message);
-      return;
-    }
-alert("Order saved. Moving to WhatsApp message...");
+  console.error("Order save error:", error);
+  alert("Order save nahi hua: " + error.message);
+  return;
+}
 
-    let message = "Hello SHAANDAAR SHOPPING! I want to order:\n\n";
+let message = "Hello SHAANDAAR SHOPPING! I want to order:\n\n";
 
-    message += "Name: " + customerName + "\n";
-    message += "Mobile: " + customerPhone + "\n";
-    message += "Address: " + customerAddress + "\n\n";
+message += "Name: " + customerName + "\n";
+message += "Mobile: " + customerPhone + "\n";
+message += "Address: " + customerAddress + "\n\n";
 
-    cart.forEach(item => {
-      message += item.name + " - " + item.qty +
-        " x Rs." + item.price +
-        " = Rs." + (item.qty * item.price) + "\n";
-    });
+cart.forEach(item => {
+  message += item.name + " - " + item.qty +
+    " x Rs." + item.price +
+    " = Rs." + (item.qty * item.price) + "\n";
+});
 
-    message += "\nTotal: Rs." + total;
-    message += "\n\nPlease confirm my order.";
+message += "\nTotal: Rs." + total;
+message += "\n\nPlease confirm my order.";
 
-    const url = "https://wa.me/918766687823?text=" +
-      encodeURIComponent(message);
-alert("WhatsApp link ready!");
+const url = "https://wa.me/918766687823?text=" +
+  encodeURIComponent(message);
 
-    if (whatsappWindow) {
-      whatsappWindow.location.href = url;
-    } else {
-      window.location.href = url;
-    }
-
-    alert("Your order has been saved successfully!");
+window.location.href = url;
 
   } catch (err) {
     if (whatsappWindow) whatsappWindow.close();
