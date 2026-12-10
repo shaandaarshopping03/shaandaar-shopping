@@ -432,7 +432,10 @@ async function orderWhatsApp() {
 }
 
 document.getElementById("whatsappButton")
-  .addEventListener("click", orderWhatsApp);
+  .addEventListener("click", () => {
+    alert("Button click working!");
+    orderWhatsApp();
+  });
 
 showCart();
 loadProducts();
