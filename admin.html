@@ -51,6 +51,39 @@ label{font-weight:bold;font-size:14px}
 <section id="adminSection" class="hidden">
 <div class="card">
 <h2>Welcome, Admin!</h2>
+
+<div class="card">
+  <h2>📊 Sales Dashboard</h2>
+  <button onclick="loadSalesDashboard()">Refresh Dashboard</button>
+
+  <div class="dashboard-grid">
+    <div class="card">
+      <h3>Total Orders</h3>
+      <h2 id="totalOrders">0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Pending Orders</h3>
+      <h2 id="pendingOrders">0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Delivered Orders</h3>
+      <h2 id="deliveredOrders">0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Total Sales</h3>
+      <h2 id="totalSales">₹0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Today's Orders</h3>
+      <h2 id="todayOrders">0</h2>
+    </div>
+  </div>
+</div>
+
 <button class="secondary" onclick="logout()">Logout</button>
 </div>
 
