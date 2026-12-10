@@ -337,31 +337,98 @@ function showCart() {
   document.getElementById("total").textContent = "Total: ₹" + total;
 }
 
-function orderWhatsApp() {
+async function orderWhatsApp() {
   if (cart.length === 0) {
     alert("Please add products to your cart first.");
     return;
   }
 
-  let message = "Hello SHAANDAAR SHOPPING! I want to order:\n\n";
+  const customerName = document.getElementById("customerName").value.trim();
+  const customerPhone = document.getElementById("customerPhone").value.trim();
+  const customerAddress = document.getElementById("customerAddress").value.trim();
 
-  cart.forEach(item => {
-    message += item.name + " - " + item.qty +
-      " x Rs." + item.price +
-      " = Rs." + (item.qty * item.price) + "\n";
-  });
+  if (!customerName || !customerPhone || !customerAddress) {
+    alert("Please fill all customer details.");
+    return;
+  }
+
+  const phoneDigits = customerPhone.replace(/\D/g, "");
+
+  if (phoneDigits.length < 10 || phoneDigits.length > 13) {
+    alert("Please enter a valid mobile number.");
+    return;
+  }
 
   const total = cart.reduce(
     (sum, item) => sum + item.price * item.qty, 0
   );
 
-  message += "\nTotal: Rs." + total;
-  message += "\n\nPlease confirm my order.";
+  const orderItems = cart.map(item => ({
+    name: item.name,
+    price: item.price,
+    quantity: item.qty
+  }));
 
-  const url = "https://wa.me/918766687823?text=" +
-    encodeURIComponent(message);
+  const button = document.getElementById("whatsappButton");
+  button.disabled = true;
+  button.textContent = "Saving Order...";
 
-  window.open(url, "_blank");
+  const whatsappWindow = window.open("about:blank", "_blank");
+
+  try {
+    const { error } = await db
+      .from("orders")
+      .insert([{
+        customer_name: customerName,
+        phone: customerPhone,
+        address: customerAddress,
+        items: orderItems,
+        total: total,
+        payment_method: "WhatsApp",
+        status: "Pending"
+      }]);
+
+    if (error) {
+      console.error("Order save error:", error);
+      if (whatsappWindow) whatsappWindow.close();
+      alert("Order save nahi hua: " + error.message);
+      return;
+    }
+
+    let message = "Hello SHAANDAAR SHOPPING! I want to order:\n\n";
+
+    message += "Name: " + customerName + "\n";
+    message += "Mobile: " + customerPhone + "\n";
+    message += "Address: " + customerAddress + "\n\n";
+
+    cart.forEach(item => {
+      message += item.name + " - " + item.qty +
+        " x Rs." + item.price +
+        " = Rs." + (item.qty * item.price) + "\n";
+    });
+
+    message += "\nTotal: Rs." + total;
+    message += "\n\nPlease confirm my order.";
+
+    const url = "https://wa.me/918766687823?text=" +
+      encodeURIComponent(message);
+
+    if (whatsappWindow) {
+      whatsappWindow.location.href = url;
+    } else {
+      window.location.href = url;
+    }
+
+    alert("Your order has been saved successfully!");
+
+  } catch (err) {
+    if (whatsappWindow) whatsappWindow.close();
+    console.error(err);
+    alert("Order save karte waqt error aaya. Please try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Order on WhatsApp";
+  }
 }
 
 document.getElementById("whatsappButton")
