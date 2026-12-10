@@ -437,5 +437,65 @@ showCart();
 loadProducts();
 </script>
 
+<section id="reseller-registration" style="max-width:600px;margin:25px auto;padding:20px;background:#fff0f6;border-radius:15px;">
+  <h2 style="color:#c2185b;text-align:center;">Become a SHAANDAAR Reseller</h2>
+  <p style="text-align:center;">Join our reseller family and start your business journey!</p>
+
+  <form id="resellerForm">
+    <label>Full Name *</label>
+    <input id="resellerName" type="text" required placeholder="Enter your full name" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Mobile Number *</label>
+    <input id="resellerPhone" type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="10 digit mobile number" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Email ID *</label>
+    <input id="resellerEmail" type="email" required placeholder="Enter your email address" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>City / Village</label>
+    <input id="resellerCity" type="text" placeholder="Enter your city" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <button type="submit" id="resellerSubmit" style="width:100%;padding:14px;background:#c2185b;color:white;border:0;border-radius:8px;">
+      Submit Registration
+    </button>
+  </form>
+  <p id="resellerMessage" style="text-align:center;"></p>
+</section>
+
+<script>
+document.getElementById("resellerForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const button = document.getElementById("resellerSubmit");
+  const message = document.getElementById("resellerMessage");
+
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  const { error } = await db
+    .from("reseller_applications")
+    .insert([{
+      full_name: document.getElementById("resellerName").value.trim(),
+      phone: document.getElementById("resellerPhone").value.trim(),
+      email: document.getElementById("resellerEmail").value.trim(),
+      city: document.getElementById("resellerCity").value.trim(),
+      status: "Pending"
+    }]);
+
+  if (error) {
+    message.textContent = "Registration failed: " + error.message;
+    message.style.color = "red";
+    button.disabled = false;
+    button.textContent = "Submit Registration";
+    return;
+  }
+
+  message.textContent = "Thank you! Your reseller application has been submitted for approval.";
+  message.style.color = "green";
+  document.getElementById("resellerForm").reset();
+  button.disabled = false;
+  button.textContent = "Submit Registration";
+});
+</script>
+
 </body>
 </html>
