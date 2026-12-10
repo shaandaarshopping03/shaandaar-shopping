@@ -196,7 +196,13 @@ function showProducts() {
 
     card.appendChild(photo);
     card.appendChild(makeElement("h3", "", product.name || "Product"));
-
+if (product.description) {
+  const desc = makeElement("p", "", product.description);
+  desc.style.fontSize = "13px";
+  desc.style.color = "#666";
+  desc.style.margin = "6px 0";
+  card.appendChild(desc);
+}
     const mrp = Number(product.mrp);
     const price = Number(product.selling_price);
 
