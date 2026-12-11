@@ -483,6 +483,23 @@ loadProducts();
 </section>
 
 <section id="reseller-registration" style="max-width:600px;margin:25px auto;padding:20px;background:#fff0f6;border-radius:15px;">
+
+<section id="reseller-signup" style="max-width:600px;margin:25px auto;padding:20px;background:#fff0f6;border-radius:15px;">
+  <h2 style="color:#c2185b;text-align:center;">Create Reseller Account</h2>
+
+  <form id="resellerSignupForm">
+    <label>Approved Email ID</label>
+    <input id="signupEmail" type="email" required placeholder="Enter approved email" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Create Password</label>
+    <input id="signupPassword" type="password" minlength="6" required placeholder="Minimum 6 characters" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <button type="submit" style="width:100%;padding:14px;background:#c2185b;color:white;border:0;border-radius:8px;">Create Account</button>
+  </form>
+
+  <p id="signupMessage" style="text-align:center;"></p>
+</section>
+
   <h2 style="color:#c2185b;text-align:center;">Become a SHAANDAAR Reseller</h2>
   <p style="text-align:center;">Join our reseller family and start your business journey!</p>
 
@@ -614,6 +631,40 @@ async function restoreResellerSession() {
 }
 
 restoreResellerSession();
+</script>
+
+<script>
+document.getElementById("resellerSignupForm").addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const email = document.getElementById("signupEmail").value.trim();
+  const password = document.getElementById("signupPassword").value;
+  const message = document.getElementById("signupMessage");
+  const button = this.querySelector("button");
+
+  button.disabled = true;
+  button.textContent = "Creating Account...";
+  message.textContent = "Please wait...";
+  message.style.color = "#c2185b";
+
+  const { data, error } = await db.auth.signUp({
+    email: email,
+    password: password
+  });
+
+  button.disabled = false;
+  button.textContent = "Create Account";
+
+  if (error) {
+    message.textContent = "Signup failed: " + error.message;
+    message.style.color = "red";
+    return;
+  }
+
+  message.textContent = "Account created! Please verify your email, then login.";
+  message.style.color = "green";
+  this.reset();
+});
 </script>
 
 </body>
