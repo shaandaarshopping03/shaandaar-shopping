@@ -105,6 +105,9 @@ label{font-weight:bold;font-size:14px}
 <label>Selling Price (₹) *</label>
 <input id="selling_price" type="number" min="0" step="0.01" required placeholder="Enter selling price">
 
+<label>Reseller Price (₹)</label>
+<input id="reseller_price" type="number" min="0" step="0.01" placeholder="Enter reseller price">
+
 <label>Category</label>
 <input id="category" placeholder="Example: Home, Beauty, Fashion">
 
@@ -377,6 +380,8 @@ document.getElementById("productForm").addEventListener("submit", async function
 
   const name = document.getElementById("name").value.trim();
   const sellingPrice = Number(document.getElementById("selling_price").value);
+const resellerPriceText = document.getElementById("reseller_price").value.trim();
+const resellerPrice = resellerPriceText === "" ? null : Number(resellerPriceText);
   const mrpText = document.getElementById("mrp").value.trim();
   const stockText = document.getElementById("stock").value.trim();
 
@@ -401,9 +406,9 @@ document.getElementById("productForm").addEventListener("submit", async function
       name: name,
       description: document.getElementById("description").value.trim(),
       mrp: mrpText === "" ? null : Number(mrpText),
-      selling_price: sellingPrice,
-      image_url: imageUrl || null,
-      category: document.getElementById("category").value.trim(),
+selling_price: sellingPrice,
+reseller_price: resellerPrice,
+image_url: imageUrl || null, document.getElementById("category").value.trim(),
       stock: stockText === "" ? 0 : Number(stockText),
       is_active: document.getElementById("is_active").checked
     };
@@ -439,6 +444,7 @@ function editProduct(product) {
   document.getElementById("description").value = product.description || "";
   document.getElementById("mrp").value = product.mrp ?? "";
   document.getElementById("selling_price").value = product.selling_price ?? "";
+document.getElementById("reseller_price").value = product.reseller_price ?? "";
   document.getElementById("category").value = product.category || "";
   document.getElementById("stock").value = product.stock ?? 0;
   document.getElementById("is_active").checked = !!product.is_active;
@@ -474,6 +480,7 @@ function resetForm() {
   editingId = null;
   existingImageUrl = "";
   document.getElementById("productForm").reset();
+document.getElementById("reseller_price").value = "";
   document.getElementById("stock").value = 0;
   document.getElementById("is_active").checked = true;
   document.getElementById("photoPreview").style.display = "none";
