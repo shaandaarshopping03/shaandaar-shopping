@@ -141,6 +141,14 @@ Show this product on website
   <div id="ordersList">Orders will appear here.</div>
 </div>
 
+<div class="card">
+  <h2>Reseller Applications</h2>
+  <button onclick="loadResellerApplications()">Refresh Applications</button>
+  <div id="resellerApplicationsList">
+    Reseller applications will appear here.
+  </div>
+</div>
+
 </section>
 </main>
 
@@ -557,6 +565,69 @@ async function loadOrders() {
     card.append(details, select, button);
     list.appendChild(card);
   });
+}
+
+async function loadResellerApplications() {
+  const box = document.getElementById("resellerApplicationsList");
+  box.textContent = "Loading applications...";
+
+  const { data, error } = await db
+    .from("reseller_applications")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Applications error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "No reseller applications yet.";
+    return;
+  }
+
+  box.innerHTML = "";
+
+  data.forEach(app => {
+    const card = document.createElement("div");
+    card.style.cssText = "padding:12px;margin:10px 0;background:#fff0f6;border-radius:10px;";
+
+    const details = document.createElement("div");
+    details.innerHTML = `
+      <h3>${escapeHtml(app.full_name)}</h3>
+      <p><b>Mobile:</b> ${escapeHtml(app.phone)}</p>
+      <p><b>Email:</b> ${escapeHtml(app.email)}</p>
+      <p><b>City:</b> ${escapeHtml(app.city || "-")}</p>
+      <p><b>Status:</b> ${escapeHtml(app.status)}</p>
+    `;
+
+    const approve = document.createElement("button");
+    approve.textContent = "Approve";
+    approve.addEventListener("click", () => updateResellerStatus(app.id, "Approved"));
+
+    const reject = document.createElement("button");
+    reject.textContent = "Reject";
+    reject.style.marginLeft = "8px";
+    reject.addEventListener("click", () => updateResellerStatus(app.id, "Rejected"));
+
+    card.append(details, approve, reject);
+    box.appendChild(card);
+  });
+}
+
+async function updateResellerStatus(id, status) {
+  const { error } = await db
+    .from("reseller_applications")
+    .update({ status: status })
+    .eq("id", id);
+
+  if (error) {
+    showMessage("Update error: " + error.message, true);
+    return;
+  }
+
+  showMessage("Application " + status + " successfully.");
+  await loadResellerApplications();
 }
 
 async function loadSalesDashboard() {
