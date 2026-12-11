@@ -154,6 +154,7 @@ function makeElement(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
+let isApprovedReseller = false;
 
 async function loadProducts() {
   productList.replaceChildren(
@@ -175,9 +176,31 @@ async function loadProducts() {
     return;
   }
 
-  products = (data || []).filter(
-    p => Number(p.stock) > 0 && Number(p.selling_price) >= 0
-  );
+  let priceMap = {};
+
+if (isApprovedReseller) {
+  const { data: priceRows, error: priceError } = await db
+    .from("reseller_product_prices")
+    .select("product_id, reseller_price");
+
+  if (priceError) {
+    productList.textContent = "Reseller prices error: " + priceError.message;
+    return;
+  }
+
+  (priceRows || []).forEach(row => {
+    priceMap[row.product_id] = Number(row.reseller_price);
+  });
+}
+
+products = (data || [])
+  .filter(p => Number(p.stock) > 0 && Number(p.selling_price) >= 0)
+  .map(p => ({
+    ...p,
+    display_price: isApprovedReseller && priceMap[p.id] !== undefined
+      ? priceMap[p.id]
+      : Number(p.selling_price)
+  }));
 
   showProducts();
 }
@@ -219,7 +242,7 @@ if (product.description) {
   card.appendChild(desc);
 }
     const mrp = Number(product.mrp);
-    const price = Number(product.selling_price);
+ const price = Number(product.display_price ?? product.selling_price);
 
     if (product.mrp !== null && product.mrp !== "" &&
         Number.isFinite(mrp) && mrp > price) {
@@ -268,11 +291,11 @@ function addToCart(id) {
     item.qty++;
   } else {
     cart.push({
-      id: product.id,
-      name: product.name,
-      price: Number(product.selling_price),
-      qty: 1
-    });
+  id,
+  name: product.name,
+  price: Number(product.display_price ?? product.selling_price),
+  qty: 1
+});
   }
 
   showCart();
@@ -437,6 +460,28 @@ showCart();
 loadProducts();
 </script>
 
+<section id="reseller-login" style="max-width:600px;margin:25px auto;padding:20px;background:#fff0f6;border-radius:15px;">
+  <h2 style="color:#c2185b;text-align:center;">Reseller Login</h2>
+
+  <form id="resellerLoginForm">
+    <label>Email ID</label>
+    <input id="loginEmail" type="email" required placeholder="Enter approved email" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <label>Password</label>
+    <input id="loginPassword" type="password" required placeholder="Enter password" style="width:100%;padding:12px;margin:8px 0 15px;">
+
+    <button type="submit" style="width:100%;padding:14px;background:#c2185b;color:white;border:0;border-radius:8px;">
+      Login
+    </button>
+  </form>
+
+  <button id="resellerLogout" type="button" style="display:none;width:100%;padding:12px;margin-top:10px;">
+    Logout
+  </button>
+
+  <p id="loginMessage" style="text-align:center;"></p>
+</section>
+
 <section id="reseller-registration" style="max-width:600px;margin:25px auto;padding:20px;background:#fff0f6;border-radius:15px;">
   <h2 style="color:#c2185b;text-align:center;">Become a SHAANDAAR Reseller</h2>
   <p style="text-align:center;">Join our reseller family and start your business journey!</p>
@@ -495,6 +540,80 @@ document.getElementById("resellerForm").addEventListener("submit", async functio
   button.disabled = false;
   button.textContent = "Submit Registration";
 });
+</script>
+
+<script>
+
+const loginForm = document.getElementById("resellerLoginForm");
+const loginMessage = document.getElementById("loginMessage");
+const logoutButton = document.getElementById("resellerLogout");
+
+async function checkResellerAccess(user) {
+  const { data, error } = await db
+    .from("reseller_profiles")
+    .select("active")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error || !data || data.active !== true) {
+    isApprovedReseller = false;
+    await db.auth.signOut();
+    loginMessage.textContent =
+      "Your reseller account is not approved yet.";
+    loginMessage.style.color = "red";
+    logoutButton.style.display = "none";
+    return false;
+  }
+
+  isApprovedReseller = true;
+  loginMessage.textContent = "Reseller login successful!";
+  loginMessage.style.color = "green";
+  logoutButton.style.display = "block";
+
+  await loadProducts();
+  return true;
+}
+
+loginForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
+
+  loginMessage.textContent = "Logging in...";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    loginMessage.textContent = "Login failed: " + error.message;
+    loginMessage.style.color = "red";
+    return;
+  }
+
+  await checkResellerAccess(data.user);
+});
+
+logoutButton.addEventListener("click", async function() {
+  await db.auth.signOut();
+  isApprovedReseller = false;
+  logoutButton.style.display = "none";
+  loginMessage.textContent = "You are logged out.";
+  loginMessage.style.color = "#c2185b";
+  await loadProducts();
+});
+
+async function restoreResellerSession() {
+  const { data } = await db.auth.getSession();
+
+  if (data.session) {
+    await checkResellerAccess(data.session.user);
+  }
+}
+
+restoreResellerSession();
 </script>
 
 </body>
