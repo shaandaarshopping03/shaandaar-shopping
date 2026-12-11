@@ -261,14 +261,15 @@ function safeImageUrl(value) {
   }
 }
 
+
 async function loadProducts() {
   const list = document.getElementById("productList");
   list.textContent = "Loading products...";
 
-  const {data, error} = await db
+  const { data, error } = await db
     .from("products")
     .select("*")
-    .order("created_at", {ascending:false});
+    .order("created_at", { ascending: false });
 
   if (error) {
     list.textContent = "Could not load products: " + error.message;
@@ -279,6 +280,24 @@ async function loadProducts() {
     list.textContent = "No products added yet.";
     return;
   }
+
+  const { data: prices, error: priceError } = await db
+    .from("reseller_product_prices")
+    .select("product_id, reseller_price");
+
+  if (priceError) {
+    list.textContent = "Reseller prices error: " + priceError.message;
+    return;
+  }
+
+  const priceMap = {};
+  (prices || []).forEach(price => {
+    priceMap[price.product_id] = price.reseller_price;
+  });
+
+  data.forEach(product => {
+    product.reseller_price = priceMap[product.id] ?? "";
+  });
 
   list.innerHTML = "";
 
@@ -302,6 +321,7 @@ async function loadProducts() {
     details.className = "small";
     details.textContent =
       "Selling Price: ₹" + product.selling_price +
+      " | Reseller Price: ₹" + (product.reseller_price || "-") +
       (product.mrp !== null ? " | MRP: ₹" + product.mrp : "") +
       " | Stock: " + product.stock +
       " | " + (product.is_active ? "Active" : "Hidden");
@@ -329,6 +349,7 @@ async function loadProducts() {
     list.append(item);
   });
 }
+
 
 async function uploadPhoto(file) {
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -389,7 +410,10 @@ const resellerPrice = resellerPriceText === "" ? null : Number(resellerPriceText
     showMessage("Enter a product name and valid selling price.", true);
     return;
   }
-
+if (resellerPriceText !== "" && (!Number.isFinite(resellerPrice) || resellerPrice < 0)) {
+  showMessage("Enter a valid reseller price.", true);
+  return;
+}
   const saveBtn = document.getElementById("saveBtn");
   saveBtn.disabled = true;
   saveBtn.textContent = "Saving...";
@@ -403,25 +427,57 @@ const resellerPrice = resellerPriceText === "" ? null : Number(resellerPriceText
     }
 
     const productData = {
-      name: name,
-      description: document.getElementById("description").value.trim(),
-      mrp: mrpText === "" ? null : Number(mrpText),
-selling_price: sellingPrice,
-reseller_price: resellerPrice,
-image_url: imageUrl || null, document.getElementById("category").value.trim(),
-      stock: stockText === "" ? 0 : Number(stockText),
-      is_active: document.getElementById("is_active").checked
-    };
-
+  name: name,
+  description: document.getElementById("description").value.trim(),
+  mrp: mrpText === "" ? null : Number(mrpText),
+  selling_price: sellingPrice,
+  image_url: imageUrl || null,
+  category: document.getElementById("category").value.trim(),
+  stock: stockText === "" ? 0 : Number(stockText),
+  is_active: document.getElementById("is_active").checked
+};
     let result;
+let savedProductId = editingId;
 
-    if (editingId !== null) {
-      result = await db.from("products").update(productData).eq("id", editingId);
-    } else {
-      result = await db.from("products").insert([productData]);
-    }
+if (editingId !== null) {
+  result = await db
+    .from("products")
+    .update(productData)
+    .eq("id", editingId);
+} else {
+  result = await db
+    .from("products")
+    .insert([productData])
+    .select("id")
+    .single();
 
-    if (result.error) throw result.error;
+  if (!result.error) {
+    savedProductId = result.data.id;
+  }
+}
+
+if (result.error) throw result.error;
+
+// Save reseller price separately
+if (resellerPrice === null || resellerPrice === "") {
+  const { error } = await db
+    .from("reseller_product_prices")
+    .delete()
+    .eq("product_id", savedProductId);
+
+  if (error) throw error;
+
+} else {
+  const { error } = await db
+    .from("reseller_product_prices")
+    .upsert({
+      product_id: savedProductId,
+      reseller_price: resellerPrice,
+      updated_at: new Date().toISOString()
+    });
+
+  if (error) throw error;
+}
 
     showMessage(editingId !== null ? "Product updated successfully!" : "Product added successfully!");
     resetForm();
