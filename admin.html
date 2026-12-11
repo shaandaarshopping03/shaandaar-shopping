@@ -240,7 +240,27 @@ async function login() {
 
   await checkAdmin();
 }
+async function forgotPassword() {
+  hideMessage();
 
+  const email = document.getElementById("email").value.trim();
+
+  if (!email) {
+    showMessage("Please enter your admin email first.", true);
+    return;
+  }
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://shaandaarshopping03.github.io/shaandaar-shopping/reset-password.html"
+  });
+
+  if (error) {
+    showMessage("Password reset error: " + error.message, true);
+    return;
+  }
+
+  showMessage("Password reset email sent. Please check your inbox.");
+}
 async function logout() {
   await db.auth.signOut();
   resetForm();
