@@ -332,7 +332,9 @@ if (isApprovedReseller) {
     cart.push({
   id,
   name: product.name,
-  price: Number(product.display_price ?? product.selling_price),
+  price: isApprovedReseller
+  ? Number(customPrice)
+  : Number(product.display_price ?? product.selling_price),
   qty: 1
 });
   }
