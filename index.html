@@ -474,6 +474,10 @@ loadProducts();
       Login
     </button>
   </form>
+  <button type="button" onclick="resellerForgotPassword()"
+    style="width:100%;padding:12px;margin-top:10px;background:#e9ad45;color:white;border:0;border-radius:8px;">
+    Forgot Password?
+  </button>
 
   <button id="resellerLogout" type="button" style="display:none;width:100%;padding:12px;margin-top:10px;">
     Logout
@@ -565,6 +569,29 @@ const loginForm = document.getElementById("resellerLoginForm");
 const loginMessage = document.getElementById("loginMessage");
 const logoutButton = document.getElementById("resellerLogout");
 
+async function resellerForgotPassword() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const message = document.getElementById("loginMessage");
+
+  if (!email) {
+    message.textContent = "Please enter your reseller email first.";
+    message.style.color = "red";
+    return;
+  }
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: "https://shaandaarshopping03.github.io/shaandaar-shopping/reset-password.html"
+  });
+
+  if (error) {
+    message.textContent = "Reset error: " + error.message;
+    message.style.color = "red";
+    return;
+  }
+
+  message.textContent = "Password reset email sent. Please check your inbox.";
+  message.style.color = "green";
+}
 async function checkResellerAccess(user) {
   const { data, error } = await db
     .from("reseller_profiles")
