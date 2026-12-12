@@ -366,21 +366,26 @@ if (customQty > Number(product.stock)) {
   return;
 }
   if (item) {
-    if (item.qty >= Number(product.stock)) {
-      alert("Available stock se zyada quantity add nahi kar sakte.");
-      return;
-    }
-    item.qty++;
-  } else {
-    cart.push({
-  id,
-  name: product.name,
-  price: isApprovedReseller
-  ? Number(customPrice)
-  : Number(product.display_price ?? product.selling_price),
-  qty: 1
-});
+  if (item.qty + customQty > Number(product.stock)) {
+    alert("Available stock se zyada quantity add nahi kar sakte.");
+    return;
   }
+
+  item.qty += customQty;
+
+  if (isApprovedReseller) {
+    item.price = Number(customPrice);
+  }
+} else {
+  cart.push({
+    id,
+    name: product.name,
+    price: isApprovedReseller
+      ? Number(customPrice)
+      : Number(product.display_price ?? product.selling_price),
+    qty: customQty
+  });
+}
 
   showCart();
 }
