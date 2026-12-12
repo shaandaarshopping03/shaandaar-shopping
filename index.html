@@ -287,16 +287,28 @@ totalProfitText.style.color = "#16833c";
 totalProfitText.style.fontWeight = "bold";
   profitText.style.color = "#16833c";
 
-  sellingInput.addEventListener("input", () => {
-    const customerPrice = Number(sellingInput.value);
-    const profit = customerPrice - price;
-    profitText.textContent =
-      "Profit per item: ₹" +
-      (sellingInput.value && profit >= 0 ? profit.toFixed(2) : "0");
-  });
+  function updateProfit() {
+  const customerPrice = Number(sellingInput.value);
+  const quantity = Math.max(1, Number(quantityInput.value) || 1);
+  const profit = customerPrice - price;
 
-  calculator.appendChild(sellingInput);
-  calculator.appendChild(profitText);
+  if (sellingInput.value && profit >= 0) {
+    profitText.textContent = "Profit per item: ₹" + profit.toFixed(2);
+    totalProfitText.textContent =
+      "Total Profit: ₹" + (profit * quantity).toFixed(2);
+  } else {
+    profitText.textContent = "Profit per item: ₹0";
+    totalProfitText.textContent = "Total Profit: ₹0";
+  }
+}
+
+sellingInput.addEventListener("input", updateProfit);
+quantityInput.addEventListener("input", updateProfit);
+
+calculator.appendChild(sellingInput);
+calculator.appendChild(quantityInput);
+calculator.appendChild(profitText);
+calculator.appendChild(totalProfitText);
   card.appendChild(calculator);
 }
 const stock = Number(product.stock) || 0;
