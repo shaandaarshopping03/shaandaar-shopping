@@ -273,6 +273,18 @@ if (isApprovedReseller) {
   sellingInput.style.marginTop = "8px";
 
   const profitText = makeElement("p", "", "Profit per item: ₹0");
+const quantityInput = document.createElement("input");
+quantityInput.type = "number";
+quantityInput.min = "1";
+quantityInput.value = "1";
+quantityInput.placeholder = "Quantity";
+quantityInput.style.width = "100%";
+quantityInput.style.padding = "10px";
+quantityInput.style.marginTop = "8px";
+
+const totalProfitText = makeElement("p", "", "Total Profit: ₹0");
+totalProfitText.style.color = "#16833c";
+totalProfitText.style.fontWeight = "bold";
   profitText.style.color = "#16833c";
 
   sellingInput.addEventListener("input", () => {
