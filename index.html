@@ -255,6 +255,38 @@ if (product.description) {
     }
 
     card.appendChild(makeElement("div", "price", "₹" + price));
+if (isApprovedReseller) {
+  const calculator = makeElement("div", "card");
+  calculator.style.background = "#fff0f6";
+  calculator.style.padding = "10px";
+  calculator.style.marginTop = "10px";
+
+  calculator.appendChild(makeElement("b", "", "Reseller Profit Calculator"));
+
+  const sellingInput = document.createElement("input");
+  sellingInput.type = "number";
+  sellingInput.min = price;
+  sellingInput.step = "0.01";
+  sellingInput.placeholder = "Customer selling price (₹)";
+  sellingInput.style.width = "100%";
+  sellingInput.style.padding = "10px";
+  sellingInput.style.marginTop = "8px";
+
+  const profitText = makeElement("p", "", "Profit per item: ₹0");
+  profitText.style.color = "#16833c";
+
+  sellingInput.addEventListener("input", () => {
+    const customerPrice = Number(sellingInput.value);
+    const profit = customerPrice - price;
+    profitText.textContent =
+      "Profit per item: ₹" +
+      (sellingInput.value && profit >= 0 ? profit.toFixed(2) : "0");
+  });
+
+  calculator.appendChild(sellingInput);
+  calculator.appendChild(profitText);
+  card.appendChild(calculator);
+}
 const stock = Number(product.stock) || 0;
 
 const stockText = stock === 0
