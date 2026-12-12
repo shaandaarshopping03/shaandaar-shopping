@@ -329,9 +329,14 @@ card.appendChild(stockInfo);
     button.addEventListener("click", () => {
   if (isApprovedReseller) {
     const inputs = card.querySelectorAll('input[type="number"]');
-    const sellingInput = inputs[0];
+const sellingInput = inputs[0];
+const quantityInput = inputs[1];
 
-    addToCart(product.id, sellingInput.value);
+addToCart(
+  product.id,
+  sellingInput.value,
+  quantityInput.value
+);
   } else {
     addToCart(product.id);
   }
