@@ -354,7 +354,17 @@ if (isApprovedReseller) {
   }
 }
   const item = cart.find(x => String(x.id) === String(id));
+customQty = Math.floor(Number(customQty));
 
+if (!Number.isFinite(customQty) || customQty < 1) {
+  alert("Please enter a valid quantity.");
+  return;
+}
+
+if (customQty > Number(product.stock)) {
+  alert("Available stock se zyada quantity add nahi kar sakte.");
+  return;
+}
   if (item) {
     if (item.qty >= Number(product.stock)) {
       alert("Available stock se zyada quantity add nahi kar sakte.");
