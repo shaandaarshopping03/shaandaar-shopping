@@ -312,7 +312,14 @@ card.appendChild(stockInfo);
 function addToCart(id, customPrice) {
   const product = products.find(p => String(p.id) === String(id));
   if (!product) return;
+if (isApprovedReseller) {
+  customPrice = Number(customPrice);
 
+  if (!Number.isFinite(customPrice) || customPrice < Number(product.display_price)) {
+    alert("Please enter a valid customer selling price, equal to or above your purchase price.");
+    return;
+  }
+}
   const item = cart.find(x => String(x.id) === String(id));
 
   if (item) {
