@@ -309,7 +309,7 @@ card.appendChild(stockInfo);
   });
 }
 
-function addToCart(id) {
+function addToCart(id, customPrice) {
   const product = products.find(p => String(p.id) === String(id));
   if (!product) return;
 
