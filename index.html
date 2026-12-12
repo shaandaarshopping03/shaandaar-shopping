@@ -302,7 +302,16 @@ stockInfo.style.fontWeight = "bold";
 card.appendChild(stockInfo);
 
     const button = makeElement("button", "", "Add to Cart");
-    button.addEventListener("click", () => addToCart(product.id));
+    button.addEventListener("click", () => {
+  if (isApprovedReseller) {
+    const inputs = card.querySelectorAll('input[type="number"]');
+    const sellingInput = inputs[0];
+
+    addToCart(product.id, sellingInput.value);
+  } else {
+    addToCart(product.id);
+  }
+});
     card.appendChild(button);
 
     productList.appendChild(card);
