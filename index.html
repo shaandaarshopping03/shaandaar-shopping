@@ -208,9 +208,51 @@ document.getElementById("trackOrderButton").addEventListener("click", async () =
     return;
   }
 
-  result.textContent =
-    "Order Status: " + data[0].order_status +
-    " | Order Date: " + new Date(data[0].order_date).toLocaleDateString("en-IN");
+  
+const status = data[0].order_status;
+const orderDate = new Date(data[0].order_date).toLocaleDateString("en-IN");
+
+result.replaceChildren();
+
+const heading = document.createElement("h3");
+heading.textContent = "Your Order Progress";
+result.appendChild(heading);
+
+const dateText = document.createElement("p");
+dateText.textContent = "Order Date: " + orderDate;
+result.appendChild(dateText);
+
+const steps = ["Pending", "Confirmed", "Shipped", "Delivered"];
+
+if (status === "Cancelled") {
+  const message = document.createElement("p");
+  message.textContent = "Your order has been Cancelled.";
+  message.style.color = "red";
+  result.appendChild(message);
+} else {
+  const currentIndex = steps.indexOf(status);
+
+  steps.forEach((step, index) => {
+    const item = document.createElement("p");
+
+    if (index <= currentIndex) {
+      item.textContent = "✅ " + step;
+      item.style.color = "green";
+    } else {
+      item.textContent = "○ " + step;
+      item.style.color = "gray";
+    }
+
+    result.appendChild(item);
+  });
+
+  if (currentIndex === -1) {
+    const message = document.createElement("p");
+    message.textContent = "Current Status: " + status;
+    result.appendChild(message);
+  }
+}
+
 });
 
 let isApprovedReseller = false;
