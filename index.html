@@ -68,6 +68,7 @@ footer a{color:#ffe1ed}
 <a href="#home">Home</a>
 <a href="#products">Products</a>
 <a href="#cart">My Cart</a>
+<a href="#trackOrder">Track Order</a>
 <a href="#contact">Contact</a>
 <a href="admin.html">Admin Login</a>
 </nav>
@@ -109,7 +110,31 @@ Order on WhatsApp
 </button>
 </div>
 </section>
+<section class="section" id="trackOrder">
+  <h2>Track Your Order</h2>
 
+  <div class="cart">
+    <input
+      id="trackOrderId"
+      type="text"
+      placeholder="Enter Your Order ID"
+      style="width:100%;padding:12px;margin:6px 0"
+    >
+
+    <input
+      id="trackPhone"
+      type="tel"
+      placeholder="Enter Your Mobile Number"
+      style="width:100%;padding:12px;margin:6px 0"
+    >
+
+    <button id="trackOrderButton">
+      Check Order Status
+    </button>
+
+    <div id="trackingResult"></div>
+  </div>
+</section>
 <section class="section" id="contact">
 <h2>Contact Us</h2>
 <p style="text-align:center">
@@ -154,6 +179,40 @@ function makeElement(tag, className, text) {
   if (text !== undefined) element.textContent = text;
   return element;
 }
+
+document.getElementById("trackOrderButton").addEventListener("click", async () => {
+  const orderId = document.getElementById("trackOrderId").value.trim();
+  const phone = document.getElementById("trackPhone").value.trim();
+  const result = document.getElementById("trackingResult");
+
+  if (!orderId || !phone) {
+    result.textContent = "Please enter Order ID and mobile number.";
+    return;
+  }
+
+  result.textContent = "Checking your order...";
+
+  const { data, error } = await db.rpc("track_customer_order", {
+    p_order_id: orderId,
+    p_phone: phone
+  });
+
+  if (error) {
+    console.error("Tracking error:", error);
+    result.textContent = "Unable to check order. Please try again.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    result.textContent = "Order not found. Please check Order ID and mobile number.";
+    return;
+  }
+
+  result.textContent =
+    "Order Status: " + data[0].order_status +
+    " | Order Date: " + new Date(data[0].order_date).toLocaleDateString("en-IN");
+});
+
 let isApprovedReseller = false;
 
 async function loadProducts() {
