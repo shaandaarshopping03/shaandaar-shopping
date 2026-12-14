@@ -499,25 +499,26 @@ alert("Database object: " + typeof db);
 
   try {
 alert("Saving order to Supabase...");
-    const { data, error } = await db .from("orders")
-      .insert([{
-        customer_name: customerName,
-        phone: customerPhone,
-        address: customerAddress,
-        items: orderItems,
-        total: total,
-        payment_method: "WhatsApp",
-        status: "Pending"
-            }])
-      .select("id")
-      .single();
+    const orderId = crypto.randomUUID();
 
-    if (error) {
+const { error } = await db
+  .from("orders")
+  .insert([{
+    id: orderId,
+    customer_name: customerName,
+    phone: customerPhone,
+    address: customerAddress,
+    items: orderItems,
+    total: total,
+    payment_method: "WhatsApp",
+    status: "Pending"
+  }]);
+
+if (error) {
   console.error("Order save error:", error);
   alert("Order save nahi hua: " + error.message);
   return;
 }
-const orderId = data.id;
 let message = "Hello SHAANDAAR SHOPPING! I want to order:\n\n";
 message += "Order ID: " + orderId + "\n";
 
