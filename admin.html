@@ -136,6 +136,34 @@ Show this product on website
 
 
 <div class="card">
+  <h2>📦 Bulk Product Upload</h2>
+  <p class="small">Upload multiple products using a CSV catalogue.</p>
+
+  <button type="button" class="secondary" onclick="downloadProductTemplate()">
+    Download CSV Template
+  </button>
+
+  <label>Select Product CSV File</label>
+  <input type="file" id="bulkCsvFile" accept=".csv,text/csv">
+
+  <button type="button" onclick="previewBulkProducts()">
+    Preview Products
+  </button>
+
+  <div id="bulkPreview" class="small"></div>
+
+  <button type="button" id="bulkUploadBtn"
+    onclick="uploadBulkProducts()" disabled>
+    Upload All Products
+  </button>
+
+  <p class="small">
+    Required columns: name, selling_price.
+    Other columns are optional.
+  </p>
+</div>
+
+<div class="card">
   <h2>My Products</h2>
   <button onclick="loadProducts()">Refresh Products</button>
   <div id="productList">Loading products...</div>
@@ -763,6 +791,311 @@ async function loadSalesDashboard() {
     });
 
   document.getElementById("todayOrders").textContent = todayOrders;
+}
+
+let bulkProducts = [];
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (ch === '"' && quoted && text[i + 1] === '"') {
+      cell += '"';
+      i++;
+    } else if (ch === '"') {
+      quoted = !quoted;
+    } else if (ch === ',' && !quoted) {
+      row.push(cell);
+      cell = "";
+    } else if ((ch === '\n' || ch === '\r') && !quoted) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell);
+      if (row.some(v => v.trim() !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+
+  row.push(cell);
+  if (row.some(v => v.trim() !== "")) rows.push(row);
+
+  if (!rows.length) throw new Error("CSV file is empty.");
+
+  const headers = rows[0].map(h => h.trim().replace(/^\uFEFF/, "").toLowerCase());
+
+  if (!headers.includes("name") || !headers.includes("selling_price")) {
+    throw new Error("CSV must contain name and selling_price columns.");
+  }
+
+  return rows.slice(1).map(values => {
+    const obj = {};
+    headers.forEach((header, i) => {
+      obj[header] = (values[i] || "").trim();
+    });
+    return obj;
+  });
+}
+
+function downloadProductTemplate() {
+  const csv = [
+    "name,description,mrp,selling_price,reseller_price,category,stock,image_url,is_active",
+    '"Sink Organizer Triangle","Kitchen sink corner organizer",99,59,45,"Home",10,"",true',
+    '"Silicone Scrubber","Kitchen cleaning scrubber",49,29,20,"Home",10,"",true'
+  ].join("\r\n");
+
+  const blob = new Blob(["\uFEFF" + csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "shaandaar-products-template.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+async function previewBulkProducts() {
+  const file = document.getElementById("bulkCsvFile").files[0];
+  const preview = document.getElementById("bulkPreview");
+  const uploadBtn = document.getElementById("bulkUploadBtn");
+
+  bulkProducts = [];
+  uploadBtn.disabled = true;
+  preview.textContent = "";
+
+  if (!file) {
+    showMessage("Please select a CSV file.", true);
+    return;
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+    showMessage("CSV file must be smaller than 2 MB.", true);
+    return;
+  }
+
+  try {
+    const text = await file.text();
+    const rows = parseCSV(text);
+
+    if (rows.length > 100) {
+      throw new Error("Maximum 100 products per upload.");
+    }
+
+    bulkProducts = rows.filter(p => p.name);
+
+    if (!bulkProducts.length) {
+      throw new Error("No product rows found.");
+    }
+
+    const table = document.createElement("table");
+    table.style.cssText = "width:100%;border-collapse:collapse;margin-top:12px;";
+
+    const heading = document.createElement("tr");
+
+    ["Product", "MRP", "Selling Price", "Category"].forEach(value => {
+      const th = document.createElement("th");
+      th.textContent = value;
+      th.style.cssText = "padding:8px;border:1px solid #ddd;";
+      heading.appendChild(th);
+    });
+
+    table.appendChild(heading);
+
+    bulkProducts.forEach(p => {
+      const tr = document.createElement("tr");
+
+      [p.name, p.mrp || "-", p.selling_price, p.category || "-"].forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        td.style.cssText = "padding:8px;border:1px solid #ddd;";
+        tr.appendChild(td);
+      });
+
+      table.appendChild(tr);
+    });
+
+    preview.appendChild(table);
+    const summary = document.createElement("p");
+    summary.textContent = "Preview: " + bulkProducts.length + " products.";
+    preview.prepend(summary);
+
+    uploadBtn.disabled = false;
+    showMessage("CSV preview ready. Check the products before uploading.");
+
+  } catch (error) {
+    showMessage("CSV error: " + error.message, true);
+  }
+}
+
+async function uploadBulkProducts() {
+  const btn = document.getElementById("bulkUploadBtn");
+
+  if (!bulkProducts.length) {
+    showMessage("Please preview the CSV first.", true);
+    return;
+  }
+
+  if (!confirm("Upload " + bulkProducts.length + " CSV rows? Existing products will not be overwritten.")) {
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Uploading...";
+
+  try {
+    const { data: existing, error: readError } = await db
+      .from("products")
+      .select("name");
+
+    if (readError) throw readError;
+
+    const existingNames = new Set(
+      (existing || []).map(p => String(p.name).trim().toLowerCase())
+    );
+
+    const prepared = [];
+    const errors = [];
+    let skipped = 0;
+
+    bulkProducts.forEach((p, index) => {
+      const line = index + 2;
+      const name = p.name.trim();
+      const selling = Number(p.selling_price);
+      const mrp = p.mrp === "" ? null : Number(p.mrp);
+      const stock = p.stock === "" || p.stock === undefined
+        ? 0 : Number(p.stock);
+
+      const reseller = p.reseller_price === "" || p.reseller_price === undefined
+        ? null : Number(p.reseller_price);
+
+      if (existingNames.has(name.toLowerCase())) {
+        skipped++;
+        return;
+      }
+
+      if (!Number.isFinite(selling) || selling < 0) {
+        errors.push("Row " + line + ": Invalid selling price.");
+        return;
+      }
+
+      if (mrp !== null && (!Number.isFinite(mrp) || mrp < 0)) {
+        errors.push("Row " + line + ": Invalid MRP.");
+        return;
+      }
+
+      if (!Number.isInteger(stock) || stock < 0) {
+        errors.push("Row " + line + ": Invalid stock.");
+        return;
+      }
+
+      if (reseller !== null && (!Number.isFinite(reseller) || reseller < 0)) {
+        errors.push("Row " + line + ": Invalid reseller price.");
+        return;
+      }
+
+      let imageUrl = null;
+
+      if (p.image_url) {
+        try {
+          const url = new URL(p.image_url);
+          if (url.protocol !== "https:") throw new Error();
+          imageUrl = url.href;
+        } catch {
+          errors.push("Row " + line + ": Image URL must be a valid HTTPS link.");
+          return;
+        }
+      }
+
+      let active = true;
+      if (p.is_active) {
+        if (["false", "0", "no"].includes(p.is_active.toLowerCase())) {
+          active = false;
+        } else if (!["true", "1", "yes"].includes(p.is_active.toLowerCase())) {
+          errors.push("Row " + line + ": Invalid is_active value.");
+          return;
+        }
+      }
+
+      prepared.push({
+        name,
+        description: p.description || "",
+        mrp,
+        selling_price: selling,
+        image_url: imageUrl,
+        category: p.category || "",
+        stock,
+        is_active: active,
+        reseller_price: reseller
+      });
+    });
+
+    if (errors.length) {
+      throw new Error(
+        "Please correct these CSV errors:\n" + errors.slice(0, 10).join("\n")
+      );
+    }
+
+    if (!prepared.length) {
+      throw new Error("No new valid products to upload. Duplicates skipped: " + skipped);
+    }
+
+    const productRows = prepared.map(({reseller_price, ...product}) => product);
+
+    const {data: inserted, error: insertError} = await db
+      .from("products")
+      .insert(productRows)
+      .select("id");
+
+    if (insertError) throw insertError;
+
+    const resellerRows = inserted
+      .map((product, index) => ({
+        product_id: product.id,
+        reseller_price: prepared[index].reseller_price,
+        updated_at: new Date().toISOString()
+      }))
+      .filter(row => row.reseller_price !== null);
+
+    if (resellerRows.length) {
+      const {error: resellerError} = await db
+        .from("reseller_product_prices")
+        .upsert(resellerRows, {onConflict: "product_id"});
+
+      if (resellerError) {
+        showMessage(
+          inserted.length + " products added, but reseller prices could not be saved: " +
+          resellerError.message,
+          true
+        );
+        await loadProducts();
+        return;
+      }
+    }
+
+    showMessage(
+      inserted.length + " products added successfully. " +
+      skipped + " duplicate products skipped."
+    );
+
+    bulkProducts = [];
+    document.getElementById("bulkCsvFile").value = "";
+    document.getElementById("bulkPreview").textContent = "";
+    await loadProducts();
+
+  } catch (error) {
+    showMessage("Bulk upload error: " + error.message, true);
+  } finally {
+    btn.disabled = true;
+    btn.textContent = "Upload All Products";
+  }
 }
 
 checkAdmin();
