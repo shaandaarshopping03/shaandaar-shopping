@@ -151,7 +151,29 @@ Show this product on website
   </button>
 
   <div id="bulkPreview" class="small"></div>
+<hr>
 
+<h3>📸 Bulk Product Photo Upload</h3>
+
+<p class="small">
+Select multiple product photos. Photo filename should match product name.
+</p>
+
+<label>Select Product Photos</label>
+<input
+  type="file"
+  id="bulkPhotoFiles"
+  accept="image/jpeg,image/png,image/webp"
+  multiple
+>
+
+<button
+  type="button"
+  onclick="uploadBulkPhotos()">
+  Upload Product Photos
+</button>
+
+<div id="bulkPhotoStatus" class="small"></div>
   <button type="button" id="bulkUploadBtn"
     onclick="uploadBulkProducts()" disabled>
     Upload All Products
@@ -932,6 +954,100 @@ async function previewBulkProducts() {
 
   } catch (error) {
     showMessage("CSV error: " + error.message, true);
+  }
+}
+
+async function uploadBulkPhotos() {
+  const input = document.getElementById("bulkPhotoFiles");
+  const status = document.getElementById("bulkPhotoStatus");
+  const files = Array.from(input.files || []);
+
+  if (!files.length) {
+    status.textContent = "Please select product photos first.";
+    return;
+  }
+
+  status.textContent = "Uploading photos...";
+
+  try {
+    const { data: products, error } = await db
+      .from("products")
+      .select("id, name");
+
+    if (error) throw error;
+
+    const normalize = value =>
+      String(value)
+        .toLowerCase()
+        .replace(/\.[^.]+$/, "")
+        .replace(/[^a-z0-9]/g, "");
+
+    let uploaded = 0;
+    const errors = [];
+
+    for (const file of files) {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        errors.push(file.name + ": Invalid image format.");
+        continue;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        errors.push(file.name + ": Photo exceeds 5 MB.");
+        continue;
+      }
+
+      const fileKey = normalize(file.name);
+      const matches = products.filter(
+        p => normalize(p.name) === fileKey
+      );
+
+      if (matches.length !== 1) {
+        errors.push(file.name + ": Matching product not found or ambiguous.");
+        continue;
+      }
+
+      const product = matches[0];
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = Date.now() + "_" + Math.random().toString(36).slice(2) + "_" + safeName;
+
+      const { error: uploadError } = await db.storage
+        .from("product-images")
+        .upload(path, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type
+        });
+
+      if (uploadError) {
+        errors.push(file.name + ": " + uploadError.message);
+        continue;
+      }
+
+      const { data: publicData } = db.storage
+        .from("product-images")
+        .getPublicUrl(path);
+
+      const { error: updateError } = await db
+        .from("products")
+        .update({ image_url: publicData.publicUrl })
+        .eq("id", product.id);
+
+      if (updateError) {
+        errors.push(file.name + ": " + updateError.message);
+        continue;
+      }
+
+      uploaded++;
+    }
+
+    status.textContent =
+      uploaded + " photos uploaded successfully. " +
+      (errors.length ? errors.join(" | ") : "");
+
+    await loadProducts();
+
+  } catch (error) {
+    status.textContent = "Photo upload error: " + error.message;
   }
 }
 
