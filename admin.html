@@ -996,10 +996,18 @@ async function uploadBulkPhotos() {
         continue;
       }
 
-      const fileKey = normalize(file.name);
-      const matches = products.filter(
-        p => normalize(p.name) === fileKey
-      );
+      const productName = prompt(
+  "Enter product name for photo: " + file.name
+);
+
+if (!productName) {
+  errors.push(file.name + ": Product name not entered.");
+  continue;
+}
+
+const matches = products.filter(
+  p => normalize(p.name) === normalize(productName)
+);
 
       if (matches.length !== 1) {
         errors.push(file.name + ": Matching product not found or ambiguous.");
