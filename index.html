@@ -112,6 +112,22 @@ footer a{color:#ffe1ed}
 
 <section class="section" id="products">
 <h2>Our Products</h2>
+
+<div id="categoryFilters" class="price-categories">
+  <h3>Shop By Category</h3>
+
+  <button onclick="filterByCategory('All')">All Categories</button>
+  <button onclick="filterByCategory('Kitchen')">Kitchen</button>
+  <button onclick="filterByCategory('Home')">Home</button>
+  <button onclick="filterByCategory('Beauty')">Beauty</button>
+  <button onclick="filterByCategory('Health')">Health</button>
+  <button onclick="filterByCategory('Bathroom Accessories')">Bathroom Accessories</button>
+  <button onclick="filterByCategory('Electronic')">Electronic</button>
+  <button onclick="filterByCategory('Toys')">Toys</button>
+  <button onclick="filterByCategory('Stationary')">Stationary</button>
+  <button onclick="filterByCategory('Baby Products')">Baby Products</button>
+</div>
+
 <div id="priceCategories" class="price-categories">
   <h3>Shop By Price</h3>
 
@@ -397,8 +413,7 @@ let selectedPriceLimit = null;
 
 function filterByPrice(limit) {
   selectedPriceLimit = limit;
-
-  document.querySelectorAll(".price-categories button")
+ document.querySelectorAll(".price-categories button")
     .forEach(button => {
       button.classList.remove("active-price");
     });
@@ -416,6 +431,28 @@ function filterByPrice(limit) {
 
   showProducts();
 }
+
+let selectedCategory = "All";
+
+function filterByCategory(category) {
+  selectedCategory = category;
+
+  document.querySelectorAll("#categoryFilters button")
+    .forEach(button => {
+      button.classList.remove("active-price");
+    });
+
+  document.querySelectorAll("#categoryFilters button")
+    .forEach(button => {
+      if (button.textContent.trim() === category ||
+          (category === "All" &&
+           button.textContent.trim() === "All Categories")) {
+        button.classList.add("active-price");
+      }
+    });
+
+  showProducts();
+}
 function showProducts() {
   productList.replaceChildren();
 
@@ -426,15 +463,24 @@ function showProducts() {
     return;
   }
 
-  const visibleProducts = selectedPriceLimit === null
-  ? products
-  : products.filter(product =>
-      Number(product.display_price ?? product.selling_price) < selectedPriceLimit
-    );
+  
+const visibleProducts = products.filter(product => {
+  const price = Number(product.display_price ?? product.selling_price);
+
+  const priceMatch =
+    selectedPriceLimit === null || price < selectedPriceLimit;
+
+  const categoryMatch =
+    selectedCategory === "All" ||
+    (product.category || "").trim().toLowerCase() ===
+    selectedCategory.trim().toLowerCase();
+
+  return priceMatch && categoryMatch;
+});
 
 if (visibleProducts.length === 0) {
   productList.appendChild(
-    makeElement("p", "status", "Is price range mein abhi products available nahi hain.")
+    makeElement("p", "status", "Is category ya price range mein products available nahi hain.")
   );
   return;
 }
