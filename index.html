@@ -103,6 +103,26 @@ footer a{color:#ffe1ed}
   border-color: #b8860b;
   box-shadow: 0 0 6px rgba(184, 134, 11, 0.3);
 }
+.product-sorting {
+  text-align: center;
+  margin: 12px 0 18px;
+}
+
+.product-sorting label {
+  color: #b83280;
+  font-weight: bold;
+  margin-right: 6px;
+}
+
+.product-sorting select {
+  padding: 10px 14px;
+  border: 2px solid #d63384;
+  border-radius: 20px;
+  background: white;
+  color: #333;
+  font-size: 14px;
+  max-width: 95%;
+}
 </style>
 </head>
 
@@ -134,6 +154,15 @@ footer a{color:#ffe1ed}
 <h2>Our Products</h2>
 
 <div id="categoryFilters" class="price-categories">
+<div class="product-sorting">
+  <label for="productSort">Sort Products:</label>
+  <select id="productSort" onchange="sortProducts()">
+    <option value="default">Default</option>
+    <option value="low">Price: Low to High</option>
+    <option value="high">Price: High to Low</option>
+    <option value="newest">Newest Products First</option>
+  </select>
+</div>
   <h3>Shop By Category</h3>
   <button onclick="filterByCategory('All')">All Categories</button>
 </div>
@@ -427,6 +456,7 @@ loadCategoryButtons();
   showProducts();
 }
 let selectedPriceLimit = null;
+let selectedSort = "default";
 
 function filterByPrice(limit) {
   selectedPriceLimit = limit;
@@ -505,9 +535,31 @@ function searchProducts() {
 
   showProducts(filteredProducts);
 }
+function sortProducts() {
+  selectedSort = document.getElementById("productSort").value;
+  showProducts();
+}
 function showProducts(searchResults = null) {
   productList.replaceChildren();
+if (selectedSort === "low") {
+  visibleProducts.sort((a, b) =>
+    Number(a.display_price ?? a.selling_price) -
+    Number(b.display_price ?? b.selling_price)
+  );
+}
 
+if (selectedSort === "high") {
+  visibleProducts.sort((a, b) =>
+    Number(b.display_price ?? b.selling_price) -
+    Number(a.display_price ?? a.selling_price)
+  );
+}
+
+if (selectedSort === "newest") {
+  visibleProducts.sort((a, b) =>
+    new Date(b.created_at) - new Date(a.created_at)
+  );
+}
   if (products.length === 0) {
     productList.appendChild(
       makeElement("p", "status", "Abhi products available nahi hain.")
