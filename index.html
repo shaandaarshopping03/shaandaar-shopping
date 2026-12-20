@@ -83,6 +83,26 @@ footer a{color:#ffe1ed}
   transform: scale(1.05);
   box-shadow: 0 3px 8px rgba(184, 134, 11, 0.3);
 }
+.product-search {
+  margin: 15px 0;
+  text-align: center;
+}
+
+.product-search input {
+  width: 90%;
+  max-width: 500px;
+  padding: 13px;
+  border: 2px solid #d63384;
+  border-radius: 25px;
+  font-size: 15px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.product-search input:focus {
+  border-color: #b8860b;
+  box-shadow: 0 0 6px rgba(184, 134, 11, 0.3);
+}
 </style>
 </head>
 
@@ -118,6 +138,14 @@ footer a{color:#ffe1ed}
   <button onclick="filterByCategory('All')">All Categories</button>
 </div>
 <div id="priceCategories" class="price-categories">
+<div class="product-search">
+  <input
+    type="text"
+    id="productSearch"
+    placeholder="🔍 Search products by name..."
+    oninput="searchProducts()"
+  >
+</div>
   <h3>Shop By Price</h3>
 
   <button onclick="filterByPrice(100)">Under ₹100</button>
@@ -467,7 +495,17 @@ function filterByCategory(category) {
 
   showProducts();
 }
-function showProducts() {
+function searchProducts() {
+  const input = document.getElementById("productSearch");
+  const searchText = input.value.trim().toLowerCase();
+
+  const filteredProducts = products.filter(product =>
+    (product.name || "").toLowerCase().includes(searchText)
+  );
+
+  showProducts(filteredProducts);
+}
+function showProducts(searchResults = null) {
   productList.replaceChildren();
 
   if (products.length === 0) {
@@ -478,6 +516,9 @@ function showProducts() {
   }
 
   
+const searchText = document.getElementById("productSearch")
+  .value.trim().toLowerCase();
+
 const visibleProducts = products.filter(product => {
   const price = Number(product.display_price ?? product.selling_price);
 
@@ -489,12 +530,15 @@ const visibleProducts = products.filter(product => {
     (product.category || "").trim().toLowerCase() ===
     selectedCategory.trim().toLowerCase();
 
-  return priceMatch && categoryMatch;
+  const searchMatch =
+    (product.name || "").toLowerCase().includes(searchText);
+
+  return priceMatch && categoryMatch && searchMatch;
 });
 
 if (visibleProducts.length === 0) {
   productList.appendChild(
-    makeElement("p", "status", "Is category ya price range mein products available nahi hain.")
+    makeElement("p", "status", "Is category, price ya search mein products nahi mile.")
   );
   return;
 }
