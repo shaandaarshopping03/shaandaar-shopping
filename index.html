@@ -540,35 +540,17 @@ function sortProducts() {
   selectedSort = document.getElementById("productSort").value;
   showProducts();
 }
+
 function showProducts(searchResults = null) {
   productList.replaceChildren();
-if (selectedSort === "low") {
-  visibleProducts.sort((a, b) =>
-    Number(a.display_price ?? a.selling_price) -
-    Number(b.display_price ?? b.selling_price)
-  );
-}
 
-if (selectedSort === "high") {
-  visibleProducts.sort((a, b) =>
-    Number(b.display_price ?? b.selling_price) -
-    Number(a.display_price ?? a.selling_price)
-  );
-}
-
-if (selectedSort === "newest") {
-  visibleProducts.sort((a, b) =>
-    new Date(b.created_at) - new Date(a.created_at)
-  );
-}
   if (products.length === 0) {
     productList.appendChild(
       makeElement("p", "status", "Abhi products available nahi hain.")
     );
     return;
   }
-
-  
+ 
 const searchText = document.getElementById("productSearch")
   .value.trim().toLowerCase();
 
@@ -588,7 +570,25 @@ const visibleProducts = products.filter(product => {
 
   return priceMatch && categoryMatch && searchMatch;
 });
+if (selectedSort === "low") {
+  visibleProducts.sort((a, b) =>
+    Number(a.display_price ?? a.selling_price) -
+    Number(b.display_price ?? b.selling_price)
+  );
+}
 
+if (selectedSort === "high") {
+  visibleProducts.sort((a, b) =>
+    Number(b.display_price ?? b.selling_price) -
+    Number(a.display_price ?? a.selling_price)
+  );
+}
+
+if (selectedSort === "newest") {
+  visibleProducts.sort((a, b) =>
+    new Date(b.created_at) - new Date(a.created_at)
+  );
+}
 if (visibleProducts.length === 0) {
   productList.appendChild(
     makeElement("p", "status", "Is category, price ya search mein products nahi mile.")
