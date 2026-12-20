@@ -53,6 +53,29 @@ footer a{color:#ffe1ed}
 @media(max-width:380px){
 .products{grid-template-columns:1fr}
 }
+.price-categories {
+  text-align: center;
+  padding: 15px 10px;
+  margin: 15px 0;
+  background: #fff0f6;
+  border-radius: 12px;
+}
+
+.price-categories h3 {
+  color: #b83280;
+  margin-bottom: 12px;
+}
+
+.price-categories button {
+  background: linear-gradient(135deg, #d63384, #b8860b);
+  color: white;
+  border: none;
+  border-radius: 20px;
+  padding: 10px 15px;
+  margin: 5px;
+  font-weight: bold;
+  cursor: pointer;
+}
 </style>
 </head>
 
@@ -82,6 +105,17 @@ footer a{color:#ffe1ed}
 
 <section class="section" id="products">
 <h2>Our Products</h2>
+<div id="priceCategories" class="price-categories">
+  <h3>Shop By Price</h3>
+
+  <button onclick="filterByPrice(100)">Under ₹100</button>
+  <button onclick="filterByPrice(200)">Under ₹200</button>
+  <button onclick="filterByPrice(300)">Under ₹300</button>
+  <button onclick="filterByPrice(500)">Under ₹500</button>
+  <button onclick="filterByPrice(1000)">Under ₹1000</button>
+
+  <button onclick="filterByPrice(null)">View All</button>
+</div>
 <div class="products" id="productList">
 <p class="status">Loading products...</p>
 </div>
@@ -352,7 +386,12 @@ products = (data || [])
 
   showProducts();
 }
+let selectedPriceLimit = null;
 
+function filterByPrice(limit) {
+  selectedPriceLimit = limit;
+  showProducts();
+}
 function showProducts() {
   productList.replaceChildren();
 
@@ -363,7 +402,20 @@ function showProducts() {
     return;
   }
 
-  products.forEach(product => {
+  const visibleProducts = selectedPriceLimit === null
+  ? products
+  : products.filter(product =>
+      Number(product.display_price ?? product.selling_price) < selectedPriceLimit
+    );
+
+if (visibleProducts.length === 0) {
+  productList.appendChild(
+    makeElement("p", "status", "Is price range mein abhi products available nahi hain.")
+  );
+  return;
+}
+
+visibleProducts.forEach(product => {
     const card = makeElement("div", "card");
     const photo = makeElement("div", "photo");
 
