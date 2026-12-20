@@ -76,6 +76,13 @@ footer a{color:#ffe1ed}
   font-weight: bold;
   cursor: pointer;
 }
+.price-categories button.active-price {
+  background: linear-gradient(135deg, #b8860b, #d63384);
+  color: white;
+  border: 2px solid #8a1450;
+  transform: scale(1.05);
+  box-shadow: 0 3px 8px rgba(184, 134, 11, 0.3);
+}
 </style>
 </head>
 
@@ -390,6 +397,23 @@ let selectedPriceLimit = null;
 
 function filterByPrice(limit) {
   selectedPriceLimit = limit;
+
+  document.querySelectorAll(".price-categories button")
+    .forEach(button => {
+      button.classList.remove("active-price");
+    });
+
+  const buttons = document.querySelectorAll(".price-categories button");
+
+  buttons.forEach(button => {
+    if (
+      (limit === null && button.textContent.trim() === "View All") ||
+      (limit !== null && button.textContent.trim() === "Under ₹" + limit)
+    ) {
+      button.classList.add("active-price");
+    }
+  });
+
   showProducts();
 }
 function showProducts() {
