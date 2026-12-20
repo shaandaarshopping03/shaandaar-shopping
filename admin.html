@@ -858,7 +858,17 @@ async function loadSellerApplications() {
       updateSellerApplicationStatus(app.id, "rejected")
     );
 
-    card.append(details, approve, reject);
+const deleteBtn = document.createElement("button");
+deleteBtn.textContent = "Delete";
+deleteBtn.style.marginLeft = "8px";
+deleteBtn.style.background = "#dc3545";
+deleteBtn.style.color = "white";
+
+deleteBtn.addEventListener("click", () =>
+  deleteSellerApplication(app.id)
+);
+
+    card.append(details, approve, reject, deleteBtn);
     box.appendChild(card);
   });
 }
