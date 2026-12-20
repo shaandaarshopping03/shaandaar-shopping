@@ -395,7 +395,7 @@ products = (data || [])
       ? priceMap[p.id]
       : Number(p.selling_price)
   }));
-
+loadCategoryButtons();
   showProducts();
 }
 let selectedPriceLimit = null;
@@ -423,6 +423,31 @@ function filterByPrice(limit) {
 
 let selectedCategory = "All";
 
+function loadCategoryButtons() {
+  const categoryFilters = document.getElementById("categoryFilters");
+
+  const categories = [
+    ...new Set(
+      products
+        .map(product => (product.category || "").trim())
+        .filter(category => category !== "")
+    )
+  ];
+
+  categoryFilters.innerHTML = "<h3>Shop By Category</h3>";
+
+  const allButton = document.createElement("button");
+  allButton.textContent = "All Categories";
+  allButton.onclick = () => filterByCategory("All");
+  categoryFilters.appendChild(allButton);
+
+  categories.sort().forEach(category => {
+    const button = document.createElement("button");
+    button.textContent = category;
+    button.onclick = () => filterByCategory(category);
+    categoryFilters.appendChild(button);
+  });
+}
 function filterByCategory(category) {
   selectedCategory = category;
 
@@ -707,7 +732,7 @@ function showCart() {
     row.append(details, controls);
     area.appendChild(row);
   });
-alert("Phone validation completed!");
+
   const total = cart.reduce(
     (sum, item) => sum + item.price * item.qty, 0
   );
@@ -716,7 +741,7 @@ alert("Phone validation completed!");
 }
 
 async function orderWhatsApp() {
-  alert("Order function started!");
+  
 console.log("Cart items:", cart);
 
   if (cart.length === 0) {
@@ -749,15 +774,14 @@ console.log("Cart items:", cart);
     price: item.price,
     quantity: item.qty
   }));
-alert("Validation completed!");
-alert("Database object: " + typeof db);
+
   const button = document.getElementById("whatsappButton");
   button.disabled = true;
   button.textContent = "Saving Order...";
  
 
   try {
-alert("Saving order to Supabase...");
+
     const orderId = crypto.randomUUID();
 
 const { error } = await db
