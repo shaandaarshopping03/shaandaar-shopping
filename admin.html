@@ -205,6 +205,20 @@ Select multiple product photos. Photo filename should match product name.
   </div>
 </div>
 
+<div class="card">
+  <h2>🏪 Seller Applications</h2>
+
+  <button
+    type="button"
+    onclick="loadSellerApplications()">
+    Refresh Seller Applications
+  </button>
+
+  <div id="sellerApplicationsList">
+    Seller applications will appear here.
+  </div>
+</div>
+
 </section>
 </main>
 
@@ -780,6 +794,81 @@ async function loadResellerApplications() {
     card.append(details, approve, reject);
     box.appendChild(card);
   });
+}
+
+
+async function loadSellerApplications() {
+  const box = document.getElementById("sellerApplicationsList");
+  box.textContent = "Loading seller applications...";
+
+  const { data, error } = await db
+    .from("seller_applications")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Seller applications error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "No seller applications yet.";
+    return;
+  }
+
+  box.innerHTML = "";
+
+  data.forEach(app => {
+    const card = document.createElement("div");
+    card.style.cssText =
+      "padding:12px;margin:10px 0;background:#fff0f6;border-radius:10px;";
+
+    const details = document.createElement("div");
+    details.innerHTML = `
+      <h3>${escapeHtml(app.full_name)}</h3>
+      <p><b>Business:</b> ${escapeHtml(app.business_name || "-")}</p>
+      <p><b>Mobile:</b> ${escapeHtml(app.phone)}</p>
+      <p><b>City:</b> ${escapeHtml(app.city)}</p>
+      <p><b>Category:</b> ${escapeHtml(app.product_category || "-")}</p>
+      <p><b>Commission:</b> ${escapeHtml(app.commission_rate)}%</p>
+      <p><b>Status:</b> ${escapeHtml(app.status)}</p>
+    `;
+
+    const approve = document.createElement("button");
+    approve.textContent = "Approve";
+    approve.addEventListener("click", () =>
+      updateSellerApplicationStatus(app.id, "approved")
+    );
+
+    const reject = document.createElement("button");
+    reject.textContent = "Reject";
+    reject.style.marginLeft = "8px";
+    reject.addEventListener("click", () =>
+      updateSellerApplicationStatus(app.id, "rejected")
+    );
+
+    card.append(details, approve, reject);
+    box.appendChild(card);
+  });
+}
+
+async function updateSellerApplicationStatus(id, status) {
+  if (!confirm("Are you sure you want to " + status + " this seller?")) {
+    return;
+  }
+
+  const { error } = await db
+    .from("seller_applications")
+    .update({ status: status })
+    .eq("id", id);
+
+  if (error) {
+    alert("Update failed: " + error.message);
+    return;
+  }
+
+  alert("Seller application " + status + " successfully!");
+  loadSellerApplications();
 }
 
 async function updateResellerStatus(id, status) {
