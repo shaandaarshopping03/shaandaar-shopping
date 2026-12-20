@@ -791,7 +791,18 @@ async function loadResellerApplications() {
     reject.style.marginLeft = "8px";
     reject.addEventListener("click", () => updateResellerStatus(app.id, "Rejected"));
 
-    card.append(details, approve, reject);
+
+const deleteBtn = document.createElement("button");
+deleteBtn.textContent = "Delete";
+deleteBtn.style.marginLeft = "8px";
+deleteBtn.style.background = "#dc3545";
+deleteBtn.style.color = "white";
+
+deleteBtn.addEventListener("click", () =>
+  deleteSellerApplication(app.id)
+);
+
+    card.append(details, approve, reject, deleteBtn);
     box.appendChild(card);
   });
 }
@@ -870,6 +881,29 @@ async function updateSellerApplicationStatus(id, status) {
   alert("Seller application " + status + " successfully!");
   loadSellerApplications();
 }
+
+
+async function deleteSellerApplication(id) {
+  const confirmed = confirm(
+    "Are you sure you want to delete this seller application?"
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await db
+    .from("seller_applications")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Delete failed: " + error.message);
+    return;
+  }
+
+  alert("Seller application deleted successfully!");
+  loadSellerApplications();
+}
+
 
 async function updateResellerStatus(id, status) {
   const { error } = await db
