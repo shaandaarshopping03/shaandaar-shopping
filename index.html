@@ -253,6 +253,46 @@ Join Our WhatsApp Channel
 </p>
 </section>
 
+<section class="section" id="seller-registration">
+  <h2>🏪 Become a Seller</h2>
+
+  <p style="text-align:center">
+    SHAANDAAR SHOPPING par apne products sell karne ke liye apply karein.
+  </p>
+
+  <form id="sellerApplicationForm">
+
+    <label>Full Name</label>
+    <input type="text" id="sellerName" required>
+
+    <label>Business Name</label>
+    <input type="text" id="sellerBusiness" required>
+
+    <label>Mobile Number</label>
+    <input type="tel" id="sellerPhone"
+      pattern="[0-9]{10}"
+      maxlength="10"
+      required>
+
+    <label>City</label>
+    <input type="text" id="sellerCity" required>
+
+    <label>Product Category</label>
+    <input type="text" id="sellerCategory"
+      placeholder="Example: Home, Beauty, Kitchen"
+      required>
+
+    <p style="text-align:center">
+      Commission: 15% per successful sale.
+    </p>
+
+    <button type="submit">Apply as Seller</button>
+
+    <p id="sellerApplicationStatus"></p>
+
+  </form>
+</section>
+
 <section class="section" id="payment">
 <h2>UPI Payment Instructions</h2>
 
@@ -836,6 +876,53 @@ function showCart() {
 
   document.getElementById("total").textContent = "Total: ₹" + total;
 }
+
+
+document.getElementById("sellerApplicationForm")
+  .addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("sellerName").value.trim();
+    const business = document.getElementById("sellerBusiness").value.trim();
+    const phone = document.getElementById("sellerPhone").value.trim();
+    const city = document.getElementById("sellerCity").value.trim();
+    const category = document.getElementById("sellerCategory").value.trim();
+
+    if (!/^[0-9]{10}$/.test(phone)) {
+      alert("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    const button = this.querySelector('button[type="submit"]');
+    const status = document.getElementById("sellerApplicationStatus");
+
+    button.disabled = true;
+    button.textContent = "Submitting...";
+
+    const { error } = await db
+      .from("seller_applications")
+      .insert([{
+        full_name: name,
+        business_name: business,
+        phone: phone,
+        city: city,
+        product_category: category,
+        status: "pending",
+        commission_rate: 15
+      }]);
+
+    if (error) {
+      status.textContent = "Application failed: " + error.message;
+      button.disabled = false;
+      button.textContent = "Apply as Seller";
+      return;
+    }
+
+    status.textContent = "Application submitted successfully! Admin approval is pending.";
+    this.reset();
+    button.disabled = false;
+    button.textContent = "Apply as Seller";
+  });
 
 async function orderWhatsApp() {
   
