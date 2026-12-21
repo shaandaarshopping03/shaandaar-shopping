@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Seller Login - SHAANDAAR SHOPPING</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: #fff5fa;
+  color: #333;
+}
+
+.container {
+  max-width: 420px;
+  margin: 60px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  box-shadow: 0 2px 12px #0001;
+}
+
+h2 {
+  text-align: center;
+  color: #c2185b;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 13px;
+  border: 0;
+  border-radius: 8px;
+  background: #c2185b;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+#message {
+  margin-top: 15px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🏪 Seller Login</h2>
+
+  <p style="text-align:center">
+    SHAANDAAR SHOPPING Seller Panel
+  </p>
+
+  <form id="sellerLoginForm">
+
+    <label>Email Address</label>
+    <input
+      type="email"
+      id="sellerEmail"
+      required
+      autocomplete="username"
+    >
+
+    <label>Password</label>
+    <input
+      type="password"
+      id="sellerPassword"
+      required
+      autocomplete="current-password"
+    >
+
+    <button type="submit" id="loginButton">
+      Seller Login
+    </button>
+
+  </form>
+
+  <p id="message"></p>
+</div>
+
+<script>
+const SUPABASE_URL =
+  "https://dgwgtlwpudsrmscaszpo.supabase.co";
+
+const SUPABASE_ANON_KEY =
+  "sb_publishable_n26TbX02XkGjnzd3Kh9GCw_hSMlS3i4";
+);
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+
+document.getElementById("sellerLoginForm")
+.addEventListener("submit", async function(event) {
+
+  event.preventDefault();
+
+  const email = document.getElementById("sellerEmail").value.trim();
+  const password = document.getElementById("sellerPassword").value;
+  const button = document.getElementById("loginButton");
+  const message = document.getElementById("message");
+
+  button.disabled = true;
+  button.textContent = "Checking...";
+  message.textContent = "";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    message.textContent = "Login failed: " + error.message;
+    button.disabled = false;
+    button.textContent = "Seller Login";
+    return;
+  }
+
+  const { data: profile, error: profileError } = await db
+    .from("seller_profiles")
+    .select("user_id, active")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    await db.auth.signOut();
+    message.textContent =
+      "Seller profile not found. Please contact Admin.";
+    button.disabled = false;
+    button.textContent = "Seller Login";
+    return;
+  }
+
+  if (profile.active !== true) {
+    await db.auth.signOut();
+    message.textContent =
+      "Your seller account is not active yet. Please wait for Admin approval.";
+    button.disabled = false;
+    button.textContent = "Seller Login";
+    return;
+  }
+
+  window.location.href = "seller-dashboard.html";
+});
+</script>
+
+</body>
+</html>
