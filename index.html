@@ -449,11 +449,13 @@ if (status === "Cancelled") {
 
 let isApprovedReseller = false;
 
+
 async function loadProducts() {
   productList.replaceChildren(
     makeElement("p", "status", "Loading products...")
   );
 
+  // 1. Normal products load
   const { data, error } = await db
     .from("products")
     .select("id,name,description,mrp,selling_price,image_url,category,stock")
@@ -469,34 +471,78 @@ async function loadProducts() {
     return;
   }
 
-  let priceMap = {};
+  // 2. Approved seller products load
+  const { data: sellerData, error: sellerError } = await db
+    .from("seller_products")
+    .select("id,seller_id,name,description,mrp,selling_price,image_url,category,stock,created_at")
+    .eq("status", "approved")
+    .gt("stock", 0)
+    .order("created_at", { ascending: false });
 
-if (isApprovedReseller) {
-  const { data: priceRows, error: priceError } = await db
-    .from("reseller_product_prices")
-    .select("product_id, reseller_price");
-
-  if (priceError) {
-    productList.textContent = "Reseller prices error: " + priceError.message;
+  if (sellerError) {
+alert("Seller products error: " + sellerError.message);
+    console.error("Seller products loading error:", sellerError);
+    productList.replaceChildren(
+      makeElement("p", "status",
+        "Seller products load nahi ho rahe. Please try again later.")
+    );
     return;
   }
 
-  (priceRows || []).forEach(row => {
-    priceMap[row.product_id] = Number(row.reseller_price);
-  });
-}
+  // 3. Reseller prices load for normal products
+  let priceMap = {};
 
-products = (data || [])
-  .filter(p => Number(p.stock) > 0 && Number(p.selling_price) >= 0)
-  .map(p => ({
-    ...p,
-    display_price: isApprovedReseller && priceMap[p.id] !== undefined
-      ? priceMap[p.id]
-      : Number(p.selling_price)
-  }));
-loadCategoryButtons();
+  if (isApprovedReseller) {
+    const { data: priceRows, error: priceError } = await db
+      .from("reseller_product_prices")
+      .select("product_id, reseller_price");
+
+    if (priceError) {
+      productList.textContent =
+        "Reseller prices error: " + priceError.message;
+      return;
+    }
+
+    (priceRows || []).forEach(row => {
+      priceMap[row.product_id] = Number(row.reseller_price);
+    });
+  }
+
+  // 4. Normal products
+  const normalProducts = (data || [])
+    .filter(p => Number(p.stock) > 0)
+    .map(p => ({
+      ...p,
+      product_source: "normal",
+      display_price: isApprovedReseller &&
+        priceMap[p.id] !== undefined
+          ? priceMap[p.id]
+          : Number(p.selling_price)
+    }));
+
+  // 5. Seller products
+  const approvedSellerProducts = (sellerData || [])
+    .filter(p => Number(p.stock) > 0)
+    .map(p => ({
+      ...p,
+      id: "seller-" + p.id,
+      seller_product_id: p.id,
+      product_source: "seller",
+      display_price: Number(p.selling_price)
+    }));
+
+  // 6. Combine both catalogues
+  products = [
+    ...normalProducts,
+    ...approvedSellerProducts
+  ];
+
+alert("Total products: " + products.length +
+  "\nSeller products: " + approvedSellerProducts.length);
+  loadCategoryButtons();
   showProducts();
 }
+
 let selectedPriceLimit = null;
 let selectedSort = "default";
 
