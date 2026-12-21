@@ -204,7 +204,19 @@ Select multiple product photos. Photo filename should match product name.
     Reseller applications will appear here.
   </div>
 </div>
+<div class="card">
+  <h2>📦 Seller Product Approvals</h2>
 
+  <button
+    type="button"
+    onclick="loadSellerProducts()">
+    Refresh Seller Products
+  </button>
+
+  <div id="sellerProductsList">
+    Seller products will appear here.
+  </div>
+</div>
 <div class="card">
   <h2>🏪 Seller Applications</h2>
 
@@ -243,7 +255,76 @@ function showMessage(message, isError=false) {
 function hideMessage() {
   document.getElementById("message").style.display = "none";
 }
+async function loadSellerProducts() {
+  const box = document.getElementById("sellerProductsList");
+  box.textContent = "Loading seller products...";
 
+  const { data, error } = await db
+    .from("seller_products")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Error: " + error.message;
+    return;
+  }
+
+  box.replaceChildren();
+
+  if (!data || data.length === 0) {
+    box.textContent = "No seller products found.";
+    return;
+  }
+
+  data.forEach(product => {
+    const card = document.createElement("div");
+    card.style.padding = "12px";
+    card.style.margin = "10px 0";
+    card.style.border = "1px solid #ddd";
+    card.style.borderRadius = "10px";
+
+    const name = document.createElement("h3");
+    name.textContent = product.name;
+
+    const price = document.createElement("p");
+    price.textContent = "Selling Price: ₹" + product.selling_price;
+
+    const status = document.createElement("p");
+    status.textContent = "Status: " + product.status;
+
+    card.append(name, price, status);
+
+    if (product.status === "pending") {
+      ["approved", "rejected"].forEach(newStatus => {
+        const btn = document.createElement("button");
+        btn.textContent = newStatus === "approved" ? "Approve" : "Reject";
+        btn.style.marginRight = "8px";
+
+        btn.onclick = () =>
+          updateSellerProductStatus(product.id, newStatus);
+
+        card.appendChild(btn);
+      });
+    }
+
+    box.appendChild(card);
+  });
+}
+
+async function updateSellerProductStatus(id, newStatus) {
+  const { error } = await db
+    .from("seller_products")
+    .update({ status: newStatus })
+    .eq("id", id);
+
+  if (error) {
+    alert("Error: " + error.message);
+    return;
+  }
+
+  alert("Product " + newStatus + " successfully!");
+  loadSellerProducts();
+}
 async function checkAdmin() {
   const {data:{session}, error} = await db.auth.getSession();
 
