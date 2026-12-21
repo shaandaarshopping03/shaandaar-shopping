@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHAANDAAR SHOPPING - Seller Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#101010;
+  color:#f5f5f5;
+}
+header{
+  background:linear-gradient(120deg,#050505,#29200b);
+  border-bottom:2px solid #d4af37;
+  color:#f4d36b;
+  padding:24px 15px;
+  text-align:center;
+}
+header h2{margin:0 0 8px;letter-spacing:1px}
+header p{margin:8px 0 0;color:#fff}
+.container{
+  max-width:950px;
+  margin:20px auto;
+  padding:12px;
+}
+.card{
+  background:#1c1c1c;
+  border:1px solid #80651d;
+  padding:19px;
+  border-radius:13px;
+  margin-bottom:18px;
+  box-shadow:0 3px 12px #000;
+}
+h3{color:#e5c158;margin-top:0}
+input,textarea{
+  width:100%;
+  padding:12px;
+  margin:7px 0 12px;
+  background:#101010;
+  color:#fff;
+  border:1px solid #80651d;
+  border-radius:8px;
+  font-size:15px;
+}
+input:focus,textarea:focus{
+  outline:1px solid #e5c158;
+}
+label{color:#e5c158;font-size:14px}
+button{
+  background:linear-gradient(120deg,#b68b20,#f5d76e);
+  color:#17120a;
+  border:0;
+  padding:12px 17px;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:bold;
+  margin:4px;
+}
+button:hover{opacity:.85}
+.logout{
+  background:#333;
+  color:#f5d76e;
+  border:1px solid #d4af37;
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px;
+}
+.stat{
+  background:#111;
+  border:1px solid #80651d;
+  padding:17px 10px;
+  border-radius:10px;
+  text-align:center;
+  color:#ddd;
+}
+.stat strong{
+  display:block;
+  font-size:22px;
+  color:#f4d36b;
+  margin-top:9px;
+}
+.item{
+  background:#111;
+  border:1px solid #80651d;
+  padding:14px;
+  border-radius:9px;
+  margin:10px 0;
+}
+.item img{
+  width:90px;
+  height:90px;
+  object-fit:cover;
+  border-radius:8px;
+  border:1px solid #d4af37;
+}
+.message{padding:10px;border-radius:8px}
+.small{font-size:13px;color:#bbb}
+#sellerName,#sellerBusiness,#sellerCity{color:#eee}
+@media(max-width:500px){
+  .stats{grid-template-columns:1fr 1fr}
+  .card{padding:15px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>SHAANDAAR SHOPPING</h2>
+  <div>PREMIUM SELLER DASHBOARD</div>
+  <p>Sab Kuch Sabse Sasta!</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+  <h3>MY SELLER PROFILE</h3>
+  <p id="sellerName">Loading seller profile...</p>
+  <p id="sellerBusiness"></p>
+  <p id="sellerCity"></p>
+  <p style="color:#f4d36b"><b>Commission Rate: 10%</b></p>
+  <button class="logout" id="logoutBtn">Logout</button>
+</div>
+
+<div class="card">
+  <h3>BUSINESS SUMMARY</h3>
+  <div class="stats">
+    <div class="stat">
+      Total Products
+      <strong id="totalProducts">0</strong>
+    </div>
+    <div class="stat">
+      Total Orders
+      <strong id="totalOrders">0</strong>
+    </div>
+    <div class="stat">
+      Commission
+      <strong id="totalCommission">₹0</strong>
+    </div>
+    <div class="stat">
+      Seller Earnings
+      <strong id="totalEarnings">₹0</strong>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>ADD NEW PRODUCT</h3>
+  <form id="productForm">
+
+    <label>Product Name</label>
+    <input id="productName" required>
+
+    <label>Description</label>
+    <textarea id="productDescription"></textarea>
+
+    <label>MRP (₹)</label>
+    <input id="productMrp" type="number" min="0" step="0.01">
+
+    <label>Selling Price (₹)</label>
+    <input id="productPrice" type="number" min="0.01" step="0.01" required>
+
+    <label>Category</label>
+    <input id="productCategory">
+
+    <label>Stock Quantity</label>
+    <input id="productStock" type="number" min="0" value="1">
+
+    <label>Product Image URL</label>
+    <input id="productImage" type="url">
+
+    <button type="submit">SUBMIT FOR APPROVAL</button>
+  </form>
+
+  <p class="small">Products will be visible to customers only after admin approval.</p>
+  <p id="productMessage"></p>
+</div>
+
+<div class="card">
+  <h3>MY PRODUCTS</h3>
+  <div id="myProducts">Loading products...</div>
+</div>
+
+<div class="card">
+  <h3>MY ORDERS</h3>
+  <div id="myOrders">Loading orders...</div>
+</div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://dgwgtlwpudsrmscaszpo.supabase.co";
+const SUPABASE_ANON_KEY = " sb_publishable_n26TbX02XkGjnzd3Kh9GCw_hSMlS3i4";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+let currentUser = null;
+let sellerProfile = null;
+
+const money = value =>
+  "₹" + Number(value || 0).toFixed(2);
+
+function message(text,isError=false){
+  const box = document.getElementById("productMessage");
+  box.textContent = text;
+  box.style.color = isError ? "#ff7777" : "#f4d36b";
+}
+
+async function loadDashboard(){
+
+  const {data:{user},error:authError} =
+    await db.auth.getUser();
+
+  if(authError || !user){
+    window.location.href = "seller-login.html";
+    return;
+  }
+
+  currentUser = user;
+
+  const {data:profile,error:profileError} = await db
+    .from("seller_profiles")
+    .select("*")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(profileError || !profile || !profile.active){
+    alert("Seller profile not found or not approved.");
+    await db.auth.signOut();
+    window.location.href = "seller-login.html";
+    return;
+  }
+
+  sellerProfile = profile;
+
+  document.getElementById("sellerName").textContent =
+    "Name: " + profile.full_name;
+
+  document.getElementById("sellerBusiness").textContent =
+    "Business: " + (profile.business_name || "Not added");
+
+  document.getElementById("sellerCity").textContent =
+    "City: " + profile.city;
+
+  await loadProducts();
+  await loadOrders();
+}
+
+async function loadProducts(){
+
+  const box = document.getElementById("myProducts");
+
+  const {data,error} = await db
+    .from("seller_products")
+    .select("*")
+    .eq("seller_id",currentUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent = "Products loading error: " + error.message;
+    return;
+  }
+
+  document.getElementById("totalProducts").textContent =
+    data.length;
+
+  if(data.length === 0){
+    box.textContent = "No products added yet.";
+    return;
+  }
+
+  box.replaceChildren();
+
+  data.forEach(product => {
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const title = document.createElement("h4");
+    title.textContent = product.name;
+
+    const price = document.createElement("p");
+    price.textContent = "Selling Price: " + money(product.selling_price);
+
+    const status = document.createElement("p");
+    status.textContent = "Approval: " + product.status;
+
+    item.append(title,price,status);
+
+    if(product.image_url){
+      const img = document.createElement("img");
+      img.src = product.image_url;
+      img.alt = product.name;
+      item.prepend(img);
+    }
+
+    box.appendChild(item);
+  });
+}
+
+async function loadOrders(){
+
+  const box = document.getElementById("myOrders");
+
+  const {data,error} = await db
+    .from("seller_orders")
+    .select("*")
+    .eq("seller_id",currentUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent = "Orders loading error: " + error.message;
+    return;
+  }
+
+  document.getElementById("totalOrders").textContent =
+    data.length;
+
+  let commission = 0;
+  let earnings = 0;
+
+  data.forEach(order => {
+    commission += Number(order.commission_amount || 0);
+    earnings += Number(order.seller_amount || 0);
+  });
+
+  document.getElementById("totalCommission").textContent =
+    money(commission);
+
+  document.getElementById("totalEarnings").textContent =
+    money(earnings);
+
+  if(data.length === 0){
+    box.textContent = "No orders yet.";
+    return;
+  }
+
+  box.replaceChildren();
+
+  data.forEach(order => {
+    const item = document.createElement("div");
+    item.className = "item";
+
+    const title = document.createElement("h4");
+    title.textContent = order.product_name;
+
+    const total = document.createElement("p");
+    total.textContent = "Order Amount: " + money(order.total_amount);
+
+    const commissionText = document.createElement("p");
+    commissionText.textContent =
+      "Commission: " + money(order.commission_amount);
+
+    const earning = document.createElement("p");
+    earning.textContent =
+      "Seller Amount: " + money(order.seller_amount);
+
+    const status = document.createElement("p");
+    status.textContent = "Status: " + order.status;
+
+    item.append(title,total,commissionText,earning,status);
+    box.appendChild(item);
+  });
+}
+
+document.getElementById("productForm")
+.addEventListener("submit",async function(event){
+
+  event.preventDefault();
+
+  if(!currentUser || !sellerProfile || !sellerProfile.active){
+    message("Seller approval required.",true);
+    return;
+  }
+
+  const product = {
+    seller_id:currentUser.id,
+    name:document.getElementById("productName").value.trim(),
+    description:document.getElementById("productDescription").value.trim(),
+    mrp:Number(document.getElementById("productMrp").value || 0),
+    selling_price:Number(document.getElementById("productPrice").value),
+    category:document.getElementById("productCategory").value.trim(),
+    stock:Number(document.getElementById("productStock").value || 0),
+    image_url:document.getElementById("productImage").value.trim() || null,
+    status:"pending"
+  };
+
+  if(!product.name || product.selling_price <= 0){
+    message("Enter valid product name and price.",true);
+    return;
+  }
+
+  const {error} = await db
+    .from("seller_products")
+    .insert(product);
+
+  if(error){
+    message("Product error: " + error.message,true);
+    return;
+  }
+
+  message("Product submitted successfully for admin approval!");
+
+  this.reset();
+  document.getElementById("productStock").value = 1;
+
+  await loadProducts();
+});
+
+document.getElementById("logoutBtn")
+.addEventListener("click",async function(){
+
+  await db.auth.signOut();
+  window.location.href = "seller-login.html";
+});
+
+loadDashboard();
+</script>
+
+</body>
+</html>
