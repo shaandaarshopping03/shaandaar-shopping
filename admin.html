@@ -293,7 +293,15 @@ async function loadSellerProducts() {
     status.textContent = "Status: " + product.status;
 
     card.append(name, price, status);
+const deleteBtn = document.createElement("button");
+deleteBtn.textContent = "🗑️ Delete";
+deleteBtn.style.background = "#dc3545";
+deleteBtn.style.color = "white";
+deleteBtn.style.marginTop = "8px";
 
+deleteBtn.onclick = () => deleteSellerProduct(product.id);
+
+card.appendChild(deleteBtn);
     if (product.status === "pending") {
       ["approved", "rejected"].forEach(newStatus => {
         const btn = document.createElement("button");
@@ -375,6 +383,7 @@ await loadProducts();
 await loadOrders();
 await loadSalesDashboard();
 await loadResellerApplications();
+await loadSellerProducts();
 }
 
 async function login() {
