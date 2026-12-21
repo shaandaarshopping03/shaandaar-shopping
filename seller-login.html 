@@ -105,13 +105,12 @@ button:disabled {
 const SUPABASE_URL =
   "https://dgwgtlwpudsrmscaszpo.supabase.co";
 
-const SUPABASE_ANON_KEY =
-  "sb_publishable_n26TbX02XkGjnzd3Kh9GCw_hSMlS3i4";
-);
+const SUPABASE_ANON_KEY = "sb_publishable_n26TbX02XkGjnzd3Kh9GCw_hSMlS3i4";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_ANON_KEY
+);
 
 document.getElementById("sellerLoginForm")
 .addEventListener("submit", async function(event) {
