@@ -1475,7 +1475,26 @@ async function uploadBulkProducts() {
     btn.textContent = "Upload All Products";
   }
 }
+async function deleteSellerProduct(id) {
+  const confirmDelete = confirm(
+    "Are you sure you want to delete this seller product?"
+  );
 
+  if (!confirmDelete) return;
+
+  const { error } = await db
+    .from("seller_products")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Delete Error: " + error.message);
+    return;
+  }
+
+  alert("Seller product deleted successfully!");
+  loadSellerProducts();
+}
 checkAdmin();
 </script>
 </body>
