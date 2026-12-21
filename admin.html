@@ -908,7 +908,6 @@ deleteBtn.addEventListener("click", () =>
   });
 }
 
-
 async function loadSellerApplications() {
   const box = document.getElementById("sellerApplicationsList");
   box.textContent = "Loading seller applications...";
@@ -970,17 +969,7 @@ deleteBtn.addEventListener("click", () =>
 );
 
     card.append(details, approve, reject, deleteBtn);
-const deleteBtn = document.createElement("button");
-deleteBtn.textContent = "🗑️ Delete";
-deleteBtn.style.background = "#dc3545";
-deleteBtn.style.color = "white";
-deleteBtn.style.marginTop = "8px";
-
-deleteBtn.onclick = () =>
-  deleteSellerProduct(product.id);
-
-card.appendChild(deleteBtn);
-    box.appendChild(card);
+box.appendChild(card);
   });
 }
 
