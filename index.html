@@ -1159,7 +1159,7 @@ async function resellerForgotPassword() {
 async function checkResellerAccess(user) {
   const { data, error } = await db
     .from("reseller_profiles")
-    .select("active")
+    .select("active,full_name,phone")
     .eq("user_id", user.id)
     .maybeSingle();
 
