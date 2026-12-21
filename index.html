@@ -361,6 +361,7 @@ const db = window.supabase.createClient(
 
 let products = [];
 let cart = [];
+let currentReseller = null;
 
 const productList = document.getElementById("productList");
 
@@ -992,6 +993,10 @@ message += "Order ID: " + orderId + "\n";
 message += "Name: " + customerName + "\n";
 message += "Mobile: " + customerPhone + "\n";
 message += "Address: " + customerAddress + "\n\n";
+if (isApprovedReseller && currentReseller) {
+  message += "Reseller Name: " + currentReseller.full_name + "\n";
+  message += "Reseller Mobile: " + currentReseller.phone + "\n\n";
+}
 
 cart.forEach(item => {
   message += item.name + " - " + item.qty +
@@ -1174,6 +1179,12 @@ async function checkResellerAccess(user) {
   }
 
   isApprovedReseller = true;
+currentReseller = {
+  user_id: user.id,
+  full_name: data.full_name,
+  phone: data.phone
+};
+
   loginMessage.textContent = "Reseller login successful!";
   loginMessage.style.color = "green";
   logoutButton.style.display = "block";
@@ -1207,6 +1218,7 @@ loginForm.addEventListener("submit", async function(event) {
 logoutButton.addEventListener("click", async function() {
   await db.auth.signOut();
   isApprovedReseller = false;
+currentReseller = null;
   logoutButton.style.display = "none";
   loginMessage.textContent = "You are logged out.";
   loginMessage.style.color = "#c2185b";
