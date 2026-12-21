@@ -875,6 +875,9 @@ function addToCart(id, customPrice, customQty = 1) {
       seller_product_id: product.product_source === "seller"
         ? product.seller_product_id
         : null
+product_id: product.product_source === "seller"
+  ? null
+  : product.id
     });
   }
 
@@ -990,18 +993,21 @@ document.getElementById("sellerApplicationForm")
     button.textContent = "Apply as Seller";
   });
 
-async function orderWhatsApp() {
-  
-console.log("Cart items:", cart);
 
+async function orderWhatsApp() {
   if (cart.length === 0) {
     alert("Please add products to your cart first.");
     return;
   }
 
-  const customerName = document.getElementById("customerName").value.trim();
-  const customerPhone = document.getElementById("customerPhone").value.trim();
-  const customerAddress = document.getElementById("customerAddress").value.trim();
+  const customerName =
+    document.getElementById("customerName").value.trim();
+
+  const customerPhone =
+    document.getElementById("customerPhone").value.trim();
+
+  const customerAddress =
+    document.getElementById("customerAddress").value.trim();
 
   if (!customerName || !customerPhone || !customerAddress) {
     alert("Please fill all customer details.");
@@ -1015,15 +1021,81 @@ console.log("Cart items:", cart);
     return;
   }
 
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.qty, 0
-  );
+  const button = document.getElementById("whatsappButton");
+  button.disabled = true;
+  button.textContent = "Saving Order...";
 
-  const orderItems = cart.map(item => ({
-    name: item.name,
-    price: item.price,
-    quantity: item.qty
-  }));
+  try {
+    const orderItems = cart.map(item => ({
+      product_source: item.product_source || "normal",
+      product_id: item.product_id,
+      seller_product_id: item.seller_product_id,
+      name: item.name,
+      price: Number(item.price),
+      quantity: Number(item.qty)
+    }));
+
+    const { data: orderId, error } = await db.rpc(
+      "place_marketplace_order",
+      {
+        p_customer_name: customerName,
+        p_customer_phone: customerPhone,
+        p_customer_address: customerAddress,
+        p_items: orderItems,
+        p_payment_method: "WhatsApp"
+      }
+    );
+
+    if (error) {
+      console.error("Order save error:", error);
+      alert("Order save nahi hua: " + error.message);
+      return;
+    }
+
+    let message =
+      "Hello SHAANDAAR SHOPPING! I want to order:\n\n";
+
+    message += "Order ID: " + orderId + "\n";
+    message += "Name: " + customerName + "\n";
+    message += "Mobile: " + customerPhone + "\n";
+    message += "Address: " + customerAddress + "\n\n";
+
+    if (isApprovedReseller && currentReseller) {
+      message += "Reseller Name: " +
+        currentReseller.full_name + "\n";
+
+      message += "Reseller Mobile: " +
+        currentReseller.phone + "\n\n";
+    }
+
+    cart.forEach(item => {
+      message += item.name + " - " +
+        item.qty + " x Rs." + item.price +
+        " = Rs." + (item.qty * item.price) + "\n";
+    });
+
+    const total = cart.reduce(
+      (sum, item) => sum + item.price * item.qty,
+      0
+    );
+
+    message += "\nTotal: Rs." + total;
+    message += "\n\nPlease confirm my order.";
+
+    const url =
+      "https://wa.me/918766687823?text=" +
+      encodeURIComponent(message);
+
+    window.location.href = url;
+
+  } catch (err) {
+    console.error(err);
+    alert("Order save karte waqt error aaya. Please try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Order on WhatsApp";
+  }
+}
 
   const button = document.getElementById("whatsappButton");
   button.disabled = true;
