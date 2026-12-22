@@ -307,6 +307,51 @@ async function loadProducts(){
     box.appendChild(item);
   });
 }
+function createOrderButton(orderId, label, newStatus){
+
+  const button = document.createElement("button");
+  button.textContent = label;
+
+  button.addEventListener("click", async function(){
+
+    if(newStatus === "cancelled"){
+      if(!confirm("Are you sure you want to cancel this order?")){
+        return;
+      }
+    }
+
+    if(newStatus === "confirmed"){
+      if(!confirm("Confirm this order?")) return;
+    }
+
+    if(newStatus === "shipped"){
+      if(!confirm("Mark this order as shipped?")) return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Updating...";
+
+    const {error} = await db.rpc(
+      "seller_update_order_status",
+      {
+        p_order_id: orderId,
+        p_new_status: newStatus
+      }
+    );
+
+    if(error){
+      alert("Status update error: " + error.message);
+      button.disabled = false;
+      button.textContent = label;
+      return;
+    }
+
+    alert("Order status updated successfully!");
+    await loadOrders();
+  });
+
+  return button;
+}
 
 async function loadOrders(){
 
@@ -368,6 +413,27 @@ async function loadOrders(){
     const status = document.createElement("p");
     status.textContent = "Status: " + order.status;
 
+const actions = document.createElement("div");
+
+if(order.status === "pending"){
+  actions.appendChild(
+    createOrderButton(order.id,"Confirm Order","confirmed")
+  );
+}
+
+if(order.status === "confirmed"){
+  actions.appendChild(
+    createOrderButton(order.id,"Ship Order","shipped")
+  );
+}
+
+if(["pending","confirmed"].includes(order.status)){
+  actions.appendChild(
+    createOrderButton(order.id,"Cancel Order","cancelled")
+  );
+}
+
+item.appendChild(actions);
     item.append(title,total,commissionText,earning,status);
     box.appendChild(item);
   });
