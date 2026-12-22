@@ -464,6 +464,7 @@ async function loadProducts() {
 
   if (error) {
     console.error("Product loading error:", error);
+alert("Product loading error: " + error.message);
     productList.replaceChildren(
       makeElement("p", "status",
         "Products load nahi ho rahe. Please try again later.")
