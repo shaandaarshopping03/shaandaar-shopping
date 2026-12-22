@@ -876,7 +876,7 @@ function addToCart(id, customPrice, customQty = 1) {
       product_source: product.product_source || "normal",
       seller_product_id: product.product_source === "seller"
         ? product.seller_product_id
-        : null
+        : null,
 product_id: product.product_source === "seller"
   ? null
   : product.id
