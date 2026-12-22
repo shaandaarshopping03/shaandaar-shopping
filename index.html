@@ -451,7 +451,6 @@ let isApprovedReseller = false;
 
 
 async function loadProducts() {
-alert("LoadProducts function started");
   productList.replaceChildren(
     makeElement("p", "status", "Loading products...")
   );
@@ -539,8 +538,6 @@ alert("Seller products error: " + sellerError.message);
     ...approvedSellerProducts
   ];
 
-alert("Total products: " + products.length +
-  "\nSeller products: " + approvedSellerProducts.length);
   loadCategoryButtons();
   showProducts();
 }
