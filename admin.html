@@ -331,26 +331,29 @@ card.appendChild(deleteBtn);
     box.appendChild(card);
   });
 }
+
 async function deleteSellerProduct(id) {
   const confirmDelete = confirm(
-    "Are you sure you want to delete this seller product?"
+    "Remove this product from the website? Old orders will remain safe."
   );
 
   if (!confirmDelete) return;
 
   const { error } = await db
     .from("seller_products")
-    .delete()
+    .update({ status: "removed" })
     .eq("id", id);
 
   if (error) {
-    alert("Delete Error: " + error.message);
+    alert("Remove Error: " + error.message);
     return;
   }
 
-  alert("Seller product deleted successfully!");
+  alert("Seller product removed successfully!");
   loadSellerProducts();
 }
+
+
 async function updateSellerProductStatus(id, newStatus) {
   const { error } = await db
     .from("seller_products")
