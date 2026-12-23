@@ -341,7 +341,7 @@ async function deleteSellerProduct(id) {
 
   const { error } = await db
     .from("seller_products")
-    .update({ status: "removed" })
+    .update({ status: "rejected" })
     .eq("id", id);
 
   if (error) {
