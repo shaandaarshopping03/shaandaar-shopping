@@ -205,6 +205,19 @@ Select multiple product photos. Photo filename should match product name.
   </div>
 </div>
 <div class="card">
+  <h2>🛒 Seller Orders</h2>
+
+  <button
+    type="button"
+    onclick="loadSellerOrders()">
+    Refresh Seller Orders
+  </button>
+
+  <div id="sellerOrdersList">
+    Seller orders will appear here.
+  </div>
+</div>
+<div class="card">
   <h2>📦 Seller Product Approvals</h2>
 
   <button
@@ -916,6 +929,121 @@ deleteBtn.addEventListener("click", () =>
   });
 }
 
+async function loadSellerOrders() {
+  const box = document.getElementById("sellerOrdersList");
+  box.textContent = "Loading seller orders...";
+
+  const { data, error } = await db
+    .from("seller_orders")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    box.textContent = "Seller orders error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "No seller orders yet.";
+    return;
+  }
+
+  box.innerHTML = "";
+
+  const sellerIds = [...new Set(data.map(order => order.seller_id))];
+
+  const { data: sellers, error: sellerError } = await db
+    .from("seller_profiles")
+    .select("user_id,full_name,business_name,phone,city")
+    .in("user_id", sellerIds);
+
+  if (sellerError) {
+    box.textContent = "Seller details error: " + sellerError.message;
+    return;
+  }
+
+  data.forEach(order => {
+    const seller = sellers.find(
+      s => s.user_id === order.seller_id
+    );
+
+    const card = document.createElement("div");
+    card.style.cssText =
+      "padding:12px;margin:10px 0;background:#fff0f6;border-radius:10px;";
+
+    const details = document.createElement("div");
+
+    details.innerHTML = `
+      <h3>${escapeHtml(order.product_name || "-")}</h3>
+      <p><b>Order ID:</b> ${escapeHtml(order.order_id || order.id)}</p>
+      <p><b>Customer:</b> ${escapeHtml(order.customer_name || "-")}</p>
+      <p><b>Customer Mobile:</b> ${escapeHtml(order.customer_phone || "-")}</p>
+      <p><b>Address:</b> ${escapeHtml(order.customer_address || "-")}</p>
+      <p><b>Quantity:</b> ${escapeHtml(order.quantity)}</p>
+      <p><b>Total:</b> ₹${escapeHtml(order.total_amount)}</p>
+      <p><b>Commission:</b> ₹${escapeHtml(order.commission_amount)}</p>
+      <p><b>Seller Earnings:</b> ₹${escapeHtml(order.seller_amount)}</p>
+      <hr>
+      <p><b>Seller:</b> ${escapeHtml(seller?.full_name || "-")}</p>
+      <p><b>Business:</b> ${escapeHtml(seller?.business_name || "-")}</p>
+      <p><b>Seller Mobile:</b> ${escapeHtml(seller?.phone || "-")}</p>
+      <p><b>City:</b> ${escapeHtml(seller?.city || "-")}</p>
+      <p><b>Status:</b> ${escapeHtml(order.status)}</p>
+    `;
+
+    const statusSelect = document.createElement("select");
+
+    ["pending", "confirmed", "shipped", "delivered", "cancelled"]
+      .forEach(status => {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status.toUpperCase();
+        if (status === order.status) option.selected = true;
+        statusSelect.appendChild(option);
+      });
+
+    const updateBtn = document.createElement("button");
+    updateBtn.textContent = "Update Status";
+    updateBtn.style.marginLeft = "8px";
+
+    updateBtn.addEventListener("click", async () => {
+      const newStatus = statusSelect.value;
+
+      if (newStatus === order.status) {
+        alert("Please select a different status.");
+        return;
+      }
+
+      if (!confirm("Change order status to " + newStatus + "?")) {
+        return;
+      }
+
+      updateBtn.disabled = true;
+      updateBtn.textContent = "Updating...";
+
+      const { error } = await db.rpc(
+        "admin_update_seller_order_status",
+        {
+          p_order_id: order.id,
+          p_new_status: newStatus
+        }
+      );
+
+      if (error) {
+        alert("Status update error: " + error.message);
+        updateBtn.disabled = false;
+        updateBtn.textContent = "Update Status";
+        return;
+      }
+
+      alert("Seller order status updated!");
+      await loadSellerOrders();
+    });
+
+    card.append(details, statusSelect, updateBtn);
+    box.appendChild(card);
+  });
+}
 async function loadSellerApplications() {
   const box = document.getElementById("sellerApplicationsList");
   box.textContent = "Loading seller applications...";
