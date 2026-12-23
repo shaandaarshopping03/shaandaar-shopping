@@ -268,6 +268,7 @@ function showMessage(message, isError=false) {
 function hideMessage() {
   document.getElementById("message").style.display = "none";
 }
+
 async function loadSellerProducts() {
   const box = document.getElementById("sellerProductsList");
   box.textContent = "Loading seller products...";
@@ -451,6 +452,7 @@ async function forgotPassword() {
 
   showMessage("Password reset email sent. Please check your inbox.");
 }
+
 async function logout() {
   await db.auth.signOut();
   resetForm();
@@ -938,9 +940,10 @@ async function loadSellerOrders() {
   box.textContent = "Loading seller orders...";
 
   const { data, error } = await db
-    .from("seller_orders")
-    .select("*")
-    .order("created_at", { ascending: false });
+  .from("seller_orders")
+  .select("*")
+  .neq("status", "cancelled")
+  .order("created_at", { ascending: false });
 
   if (error) {
     box.textContent = "Seller orders error: " + error.message;
@@ -1048,6 +1051,7 @@ async function loadSellerOrders() {
     box.appendChild(card);
   });
 }
+
 async function loadSellerApplications() {
   const box = document.getElementById("sellerApplicationsList");
   box.textContent = "Loading seller applications...";
