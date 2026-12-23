@@ -290,6 +290,7 @@ async function loadSellerProducts() {
   }
 
   data.forEach(product => {
+if (product.status === "rejected") return;
     const card = document.createElement("div");
     card.style.padding = "12px";
     card.style.margin = "10px 0";
