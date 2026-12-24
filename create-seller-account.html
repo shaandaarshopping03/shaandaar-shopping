@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Seller Account - SHAANDAAR SHOPPING</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 20px;
+  background: #fff0f6;
+  font-family: Arial, sans-serif;
+}
+.container {
+  max-width: 480px;
+  margin: 25px auto;
+  padding: 24px;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 4px 18px #0002;
+}
+h2 { text-align: center; color: #c2185b; }
+p { color: #555; text-align: center; }
+label { display: block; margin-top: 13px; font-weight: bold; }
+input {
+  width: 100%;
+  padding: 12px;
+  margin-top: 6px;
+  border: 1px solid #ccc;
+  border-radius: 7px;
+  font-size: 15px;
+}
+button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 20px;
+  background: #c2185b;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+#message { margin-top: 15px; font-weight: bold; }
+a { color: #c2185b; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>🏪 Create Seller Account</h2>
+  <p>SHAANDAAR SHOPPING par seller banne ke liye registration karein.</p>
+
+  <form id="sellerForm">
+    <label>Full Name</label>
+    <input id="fullName" required>
+
+    <label>Business Name</label>
+    <input id="businessName" required>
+
+    <label>Mobile Number</label>
+    <input id="phone" type="tel" pattern="[0-9]{10}"
+      maxlength="10" required>
+
+    <label>Email Address</label>
+    <input id="email" type="email" required>
+
+    <label>City</label>
+    <input id="city" required>
+
+    <label>Product Category</label>
+    <input id="category" placeholder="Home, Beauty, Kitchen etc." required>
+
+    <label>Create Password</label>
+    <input id="password" type="password" minlength="8"
+      autocomplete="new-password" required>
+
+    <label>Confirm Password</label>
+    <input id="confirmPassword" type="password"
+      autocomplete="new-password" required>
+
+    <p style="font-size:13px">
+      Password registration ke dauran save nahi hoga.
+      Admin approval ke baad email se secure password setup link milega.
+    </p>
+
+    <button type="submit" id="submitBtn">Submit Registration</button>
+    <div id="message" role="status"></div>
+  </form>
+
+  <p><a href="seller-login.html">Already have an account? Seller Login</a></p>
+  <p><a href="index.html">Back to Home</a></p>
+</div>
+
+<script>
+const SUPABASE_URL = "https://dgwgtlwpudsrmscaszpo.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_n26TbX02XkGjnzd3Kh9GCw_hSMlS3i4";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+document.getElementById("sellerForm").addEventListener("submit",
+async function(e) {
+  e.preventDefault();
+
+  const message = document.getElementById("message");
+  const button = document.getElementById("submitBtn");
+
+  const full_name = document.getElementById("fullName").value.trim();
+  const business_name = document.getElementById("businessName").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const email = document.getElementById("email").value.trim().toLowerCase();
+  const city = document.getElementById("city").value.trim();
+  const product_category = document.getElementById("category").value.trim();
+  const password = document.getElementById("password").value;
+  const confirmPassword = document.getElementById("confirmPassword").value;
+
+  if (password.length < 8 || password !== confirmPassword) {
+    message.textContent = "Password match nahi hua ya 8 characters se chhota hai.";
+    message.style.color = "red";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Submitting...";
+  message.textContent = "";
+
+  const { error } = await db
+    .from("seller_applications")
+    .insert([{
+      full_name,
+      business_name,
+      phone,
+      email,
+      city,
+      product_category,
+      status: "pending",
+      commission_rate: 10
+    }]);
+
+  if (error) {
+    message.textContent = "Registration failed: " + error.message;
+    message.style.color = "red";
+    button.disabled = false;
+    button.textContent = "Submit Registration";
+    return;
+  }
+
+  message.textContent =
+    "Registration submitted! Admin approval ke baad email par account setup instructions milenge.";
+  message.style.color = "green";
+
+  document.getElementById("sellerForm").reset();
+  button.disabled = false;
+  button.textContent = "Submit Registration";
+});
+</script>
+
+</body>
+</html>
