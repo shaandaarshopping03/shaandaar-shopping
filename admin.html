@@ -1117,24 +1117,58 @@ box.appendChild(card);
   });
 }
 
+
 async function updateSellerApplicationStatus(id, status) {
   if (!confirm("Are you sure you want to " + status + " this seller?")) {
     return;
   }
 
-  const { error } = await db
+  const { error: updateError } = await db
     .from("seller_applications")
     .update({ status: status })
     .eq("id", id);
 
-  if (error) {
-    alert("Update failed: " + error.message);
+  if (updateError) {
+    alert("Status update failed: " + updateError.message);
     return;
   }
 
-  alert("Seller application " + status + " successfully!");
+  if (status !== "approved") {
+    alert("Seller application " + status + " successfully!");
+    loadSellerApplications();
+    return;
+  }
+
+  const { data, error: functionError } =
+    await db.functions.invoke("create-seller-account", {
+      body: {
+        application_id: Number(id)
+      }
+    });
+
+  if (functionError) {
+    console.error("Seller account function error:", functionError);
+    alert(
+      "Application approved, but account creation needs attention. " +
+      "Please check Edge Function logs before retrying."
+    );
+    loadSellerApplications();
+    return;
+  }
+
+  if (!data || data.success !== true) {
+    alert(
+      "Application approved, but account creation failed: " +
+      (data?.error || "Unknown error")
+    );
+    loadSellerApplications();
+    return;
+  }
+
+  alert("Seller approved! Account invitation process completed.");
   loadSellerApplications();
 }
+
 
 
 async function deleteSellerApplication(id) {
