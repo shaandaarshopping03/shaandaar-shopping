@@ -94,6 +94,50 @@ label{font-weight:bold;font-size:14px}
 </div>
 
 <div class="card">
+  <h2>💰 Seller Commission Dashboard</h2>
+
+  <button onclick="loadSellerCommissionDashboard()">
+    Refresh Commission Report
+  </button>
+
+  <div class="dashboard-grid">
+    <div class="card">
+      <h3>Total Seller Orders</h3>
+      <h2 id="sellerTotalOrders">0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Delivered Orders</h3>
+      <h2 id="sellerDeliveredOrders">0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Customer Payments Received</h3>
+      <h2 id="sellerPaymentsReceived">₹0</h2>
+    </div>
+
+    <div class="card">
+      <h3>SHAANDAAR Commission Earned</h3>
+      <h2 id="sellerCommissionEarned">₹0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Seller Amount Payable</h3>
+      <h2 id="sellerAmountPayable">₹0</h2>
+    </div>
+
+    <div class="card">
+      <h3>Seller Amount Already Paid</h3>
+      <h2 id="sellerAmountPaid">₹0</h2>
+    </div>
+  </div>
+
+  <p id="sellerCommissionMessage">
+    Click Refresh Commission Report to load data.
+  </p>
+</div>
+
+<div class="card">
   <h2 id="formTitle">Add New Product</h2>
 <form id="productForm">
 <label>Product Name *</label>
@@ -1356,6 +1400,75 @@ function parseCSV(text) {
     });
     return obj;
   });
+}
+
+
+async function loadSellerCommissionDashboard() {
+  const message = document.getElementById("sellerCommissionMessage");
+  message.textContent = "Loading commission report...";
+
+  const { data, error } = await db
+    .from("seller_orders")
+    .select("total_amount, commission_amount, seller_amount, status, payment_received, seller_paid");
+
+  if (error) {
+    message.textContent = "Commission report error: " + error.message;
+    return;
+  }
+
+  const orders = data || [];
+
+  const delivered = orders.filter(order =>
+    String(order.status || "").toLowerCase() === "delivered"
+  );
+
+  const paidOrders = delivered.filter(order =>
+    order.payment_received === true
+  );
+
+  const paidSellerOrders = paidOrders.filter(order =>
+    order.seller_paid === true
+  );
+
+  const receivedAmount = paidOrders.reduce((sum, order) =>
+    sum + (Number(order.total_amount) || 0), 0
+  );
+
+  const commissionEarned = paidOrders.reduce((sum, order) =>
+    sum + (Number(order.commission_amount) || 0), 0
+  );
+
+  const sellerPayable = paidOrders.reduce((sum, order) =>
+    sum + (Number(order.seller_amount) || 0), 0
+  );
+
+  const sellerPaid = paidSellerOrders.reduce((sum, order) =>
+    sum + (Number(order.seller_amount) || 0), 0
+  );
+
+  const formatRupees = amount =>
+    "₹" + amount.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+  document.getElementById("sellerTotalOrders").textContent = orders.length;
+  document.getElementById("sellerDeliveredOrders").textContent = delivered.length;
+
+  document.getElementById("sellerPaymentsReceived").textContent =
+    formatRupees(receivedAmount);
+
+  document.getElementById("sellerCommissionEarned").textContent =
+    formatRupees(commissionEarned);
+
+  document.getElementById("sellerAmountPayable").textContent =
+    formatRupees(sellerPayable - sellerPaid);
+
+  document.getElementById("sellerAmountPaid").textContent =
+    formatRupees(sellerPaid);
+
+  message.textContent =
+    "Report updated successfully. Cancelled and unpaid orders are excluded from earned commission.";
 }
 
 function downloadProductTemplate() {
