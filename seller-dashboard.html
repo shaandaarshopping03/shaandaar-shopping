@@ -149,6 +149,16 @@ button:hover{opacity:.85}
       Seller Earnings
       <strong id="totalEarnings">₹0</strong>
     </div>
+
+    <div class="stat">
+      Customer Payment Received
+      <strong id="sellerPaymentReceived">₹0</strong>
+    </div>
+
+    <div class="stat">
+      Seller Payment Already Paid
+      <strong id="sellerAlreadyPaid">₹0</strong>
+    </div>
   </div>
 </div>
 
@@ -369,21 +379,41 @@ async function loadOrders(){
   }
 
   document.getElementById("totalOrders").textContent =
-    data.length;
+  data.length;
 
-  let commission = 0;
-  let earnings = 0;
+let commission = 0;
+let earnings = 0;
+let paymentReceived = 0;
+let alreadyPaid = 0;
 
-  data.forEach(order => {
+data.forEach(order => {
+
+  if (
+    order.status === "delivered" &&
+    order.payment_received === true
+  ) {
     commission += Number(order.commission_amount || 0);
     earnings += Number(order.seller_amount || 0);
-  });
+    paymentReceived += Number(order.total_amount || 0);
 
-  document.getElementById("totalCommission").textContent =
-    money(commission);
+    if (order.seller_paid === true) {
+      alreadyPaid += Number(order.seller_amount || 0);
+    }
+  }
 
-  document.getElementById("totalEarnings").textContent =
-    money(earnings);
+});
+
+document.getElementById("totalCommission").textContent =
+  money(commission);
+
+document.getElementById("totalEarnings").textContent =
+  money(earnings - alreadyPaid);
+
+document.getElementById("sellerPaymentReceived").textContent =
+  money(paymentReceived);
+
+document.getElementById("sellerAlreadyPaid").textContent =
+  money(alreadyPaid);
 
   if(data.length === 0){
     box.textContent = "No orders yet.";
