@@ -1052,6 +1052,7 @@ async function loadSellerOrders() {
   });
 }
 
+
 async function loadSellerApplications() {
   const box = document.getElementById("sellerApplicationsList");
   box.textContent = "Loading seller applications...";
@@ -1083,11 +1084,49 @@ async function loadSellerApplications() {
       <h3>${escapeHtml(app.full_name)}</h3>
       <p><b>Business:</b> ${escapeHtml(app.business_name || "-")}</p>
       <p><b>Mobile:</b> ${escapeHtml(app.phone)}</p>
+      <p><b>Email:</b> ${escapeHtml(app.email || "-")}</p>
       <p><b>City:</b> ${escapeHtml(app.city)}</p>
       <p><b>Category:</b> ${escapeHtml(app.product_category || "-")}</p>
       <p><b>Commission:</b> ${escapeHtml(app.commission_rate)}%</p>
       <p><b>Status:</b> ${escapeHtml(app.status)}</p>
     `;
+
+    const editEmail = document.createElement("button");
+    editEmail.textContent = "Edit Email";
+    editEmail.addEventListener("click", async () => {
+      if (app.status !== "pending") {
+        alert("Only pending applications can have their email edited.");
+        return;
+      }
+
+      const newEmail = prompt(
+        "Enter correct seller email:",
+        app.email || ""
+      );
+
+      if (newEmail === null) return;
+
+      const cleanEmail = newEmail.trim().toLowerCase();
+
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        alert("Please enter a valid email address.");
+        return;
+      }
+
+      const { error } = await db
+        .from("seller_applications")
+        .update({ email: cleanEmail })
+        .eq("id", app.id)
+        .eq("status", "pending");
+
+      if (error) {
+        alert("Email update failed: " + error.message);
+        return;
+      }
+
+      alert("Seller email updated successfully!");
+      loadSellerApplications();
+    });
 
     const approve = document.createElement("button");
     approve.textContent = "Approve";
@@ -1102,21 +1141,20 @@ async function loadSellerApplications() {
       updateSellerApplicationStatus(app.id, "rejected")
     );
 
-const deleteBtn = document.createElement("button");
-deleteBtn.textContent = "Delete";
-deleteBtn.style.marginLeft = "8px";
-deleteBtn.style.background = "#dc3545";
-deleteBtn.style.color = "white";
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "Delete";
+    deleteBtn.style.marginLeft = "8px";
+    deleteBtn.style.background = "#dc3545";
+    deleteBtn.style.color = "white";
 
-deleteBtn.addEventListener("click", () =>
-  deleteSellerApplication(app.id)
-);
+    deleteBtn.addEventListener("click", () =>
+      deleteSellerApplication(app.id)
+    );
 
-    card.append(details, approve, reject, deleteBtn);
-box.appendChild(card);
+    card.append(details, editEmail, approve, reject, deleteBtn);
+    box.appendChild(card);
   });
 }
-
 
 async function updateSellerApplicationStatus(id, status) {
   if (!confirm("Are you sure you want to " + status + " this seller?")) {
