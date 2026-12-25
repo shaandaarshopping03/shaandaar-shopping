@@ -1047,6 +1047,79 @@ async function loadSellerOrders() {
     `;
 
     card.appendChild(details);
+// Seller Order Status Update
+
+const statusControls = document.createElement("div");
+statusControls.style.marginTop = "12px";
+
+const statusSelect = document.createElement("select");
+
+const statusOptions = [
+  "pending",
+  "confirmed",
+  "shipped",
+  "delivered",
+  "cancelled"
+];
+
+statusOptions.forEach(status => {
+  const option = document.createElement("option");
+  option.value = status;
+  option.textContent = status.toUpperCase();
+
+  if (status === order.status) {
+    option.selected = true;
+  }
+
+  statusSelect.appendChild(option);
+});
+
+const updateStatusBtn = document.createElement("button");
+updateStatusBtn.textContent = "Update Order Status";
+updateStatusBtn.style.marginLeft = "8px";
+
+if (
+  order.status === "delivered" &&
+  (order.payment_received || order.seller_paid)
+) {
+  statusSelect.disabled = true;
+  updateStatusBtn.disabled = true;
+}
+
+updateStatusBtn.addEventListener("click", async () => {
+  const newStatus = statusSelect.value;
+
+  if (newStatus === order.status) {
+    alert("Please select a different status.");
+    return;
+  }
+
+  if (!confirm("Change order status to " + newStatus + "?")) {
+    return;
+  }
+
+  updateStatusBtn.disabled = true;
+
+  const { error } = await db.rpc(
+    "admin_update_seller_order_status",
+    {
+      p_order_id: order.id,
+      p_new_status: newStatus
+    }
+  );
+
+  if (error) {
+    alert("Status update error: " + error.message);
+    updateStatusBtn.disabled = false;
+    return;
+  }
+
+  alert("Order status updated successfully!");
+  await loadSellerOrders();
+});
+
+statusControls.append(statusSelect, updateStatusBtn);
+card.appendChild(statusControls);
 
     if (order.status === "delivered") {
       if (!order.payment_received) {
@@ -1108,7 +1181,6 @@ async function loadSellerOrders() {
     box.appendChild(card);
   });
 }
-
 
 
 async function loadSellerApplications() {
