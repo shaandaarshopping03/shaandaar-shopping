@@ -935,15 +935,15 @@ deleteBtn.addEventListener("click", () =>
   });
 }
 
+
 async function loadSellerOrders() {
   const box = document.getElementById("sellerOrdersList");
   box.textContent = "Loading seller orders...";
 
   const { data, error } = await db
-  .from("seller_orders")
-  .select("*")
-  .neq("status", "cancelled")
-  .order("created_at", { ascending: false });
+    .from("seller_orders")
+    .select("*")
+    .order("created_at", { ascending: false });
 
   if (error) {
     box.textContent = "Seller orders error: " + error.message;
@@ -955,9 +955,7 @@ async function loadSellerOrders() {
     return;
   }
 
-  box.innerHTML = "";
-
-  const sellerIds = [...new Set(data.map(order => order.seller_id))];
+  const sellerIds = [...new Set(data.map(o => o.seller_id))];
 
   const { data: sellers, error: sellerError } = await db
     .from("seller_profiles")
@@ -968,6 +966,8 @@ async function loadSellerOrders() {
     box.textContent = "Seller details error: " + sellerError.message;
     return;
   }
+
+  box.innerHTML = "";
 
   data.forEach(order => {
     const seller = sellers.find(
@@ -988,69 +988,83 @@ async function loadSellerOrders() {
       <p><b>Address:</b> ${escapeHtml(order.customer_address || "-")}</p>
       <p><b>Quantity:</b> ${escapeHtml(order.quantity)}</p>
       <p><b>Total:</b> ₹${escapeHtml(order.total_amount)}</p>
-      <p><b>Commission:</b> ₹${escapeHtml(order.commission_amount)}</p>
-      <p><b>Seller Earnings:</b> ₹${escapeHtml(order.seller_amount)}</p>
+      <p><b>Commission (10%):</b> ₹${escapeHtml(order.commission_amount)}</p>
+      <p><b>Seller Amount (90%):</b> ₹${escapeHtml(order.seller_amount)}</p>
       <hr>
       <p><b>Seller:</b> ${escapeHtml(seller?.full_name || "-")}</p>
       <p><b>Business:</b> ${escapeHtml(seller?.business_name || "-")}</p>
       <p><b>Seller Mobile:</b> ${escapeHtml(seller?.phone || "-")}</p>
       <p><b>City:</b> ${escapeHtml(seller?.city || "-")}</p>
       <p><b>Status:</b> ${escapeHtml(order.status)}</p>
+      <p><b>Customer Payment:</b> ${order.payment_received ? "Received" : "Not Received"}</p>
+      <p><b>Seller Payout:</b> ${order.seller_paid ? "Paid" : "Unpaid"}</p>
+      <p><b>Payment Date:</b> ${order.payment_received_at ? new Date(order.payment_received_at).toLocaleString() : "-"}</p>
+      <p><b>Seller Paid Date:</b> ${order.seller_paid_at ? new Date(order.seller_paid_at).toLocaleString() : "-"}</p>
     `;
 
-    const statusSelect = document.createElement("select");
+    card.appendChild(details);
 
-    ["pending", "confirmed", "shipped", "delivered", "cancelled"]
-      .forEach(status => {
-        const option = document.createElement("option");
-        option.value = status;
-        option.textContent = status.toUpperCase();
-        if (status === order.status) option.selected = true;
-        statusSelect.appendChild(option);
-      });
+    if (order.status === "delivered") {
+      if (!order.payment_received) {
+        const receiveBtn = document.createElement("button");
+        receiveBtn.textContent = "Mark Payment Received";
 
-    const updateBtn = document.createElement("button");
-    updateBtn.textContent = "Update Status";
-    updateBtn.style.marginLeft = "8px";
+        receiveBtn.addEventListener("click", async () => {
+          if (!confirm("Confirm customer payment received?")) return;
 
-    updateBtn.addEventListener("click", async () => {
-      const newStatus = statusSelect.value;
+          receiveBtn.disabled = true;
 
-      if (newStatus === order.status) {
-        alert("Please select a different status.");
-        return;
+          const { error } = await db.rpc(
+            "admin_mark_seller_payment_received",
+            { p_order_id: order.id }
+          );
+
+          if (error) {
+            alert("Payment update error: " + error.message);
+            receiveBtn.disabled = false;
+            return;
+          }
+
+          alert("Customer payment marked received!");
+          await loadSellerOrders();
+        });
+
+        card.appendChild(receiveBtn);
       }
 
-      if (!confirm("Change order status to " + newStatus + "?")) {
-        return;
+      if (order.payment_received && !order.seller_paid) {
+        const paidBtn = document.createElement("button");
+        paidBtn.textContent = "Mark Seller Paid";
+        paidBtn.style.marginLeft = "8px";
+
+        paidBtn.addEventListener("click", async () => {
+          if (!confirm("Confirm seller payout of ₹" + order.seller_amount + "?")) return;
+
+          paidBtn.disabled = true;
+
+          const { error } = await db.rpc(
+            "admin_mark_seller_paid",
+            { p_order_id: order.id }
+          );
+
+          if (error) {
+            alert("Seller payout error: " + error.message);
+            paidBtn.disabled = false;
+            return;
+          }
+
+          alert("Seller payout marked paid!");
+          await loadSellerOrders();
+        });
+
+        card.appendChild(paidBtn);
       }
+    }
 
-      updateBtn.disabled = true;
-      updateBtn.textContent = "Updating...";
-
-      const { error } = await db.rpc(
-        "admin_update_seller_order_status",
-        {
-          p_order_id: order.id,
-          p_new_status: newStatus
-        }
-      );
-
-      if (error) {
-        alert("Status update error: " + error.message);
-        updateBtn.disabled = false;
-        updateBtn.textContent = "Update Status";
-        return;
-      }
-
-      alert("Seller order status updated!");
-      await loadSellerOrders();
-    });
-
-    card.append(details, statusSelect, updateBtn);
     box.appendChild(card);
   });
 }
+
 
 
 async function loadSellerApplications() {
