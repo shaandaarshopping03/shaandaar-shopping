@@ -443,6 +443,15 @@ document.getElementById("sellerAlreadyPaid").textContent =
     const status = document.createElement("p");
     status.textContent = "Status: " + order.status;
 
+const paymentStatus = document.createElement("p");
+paymentStatus.textContent =
+  "Customer Payment: " +
+  (order.payment_received === true ? "Received" : "Pending");
+
+const sellerPaidStatus = document.createElement("p");
+sellerPaidStatus.textContent =
+  "Seller Payout: " +
+  (order.seller_paid === true ? "Paid" : "Pending");
 const actions = document.createElement("div");
 
 if(order.status === "pending"){
@@ -464,7 +473,15 @@ if(["pending","confirmed"].includes(order.status)){
 }
 
 item.appendChild(actions);
-    item.append(title,total,commissionText,earning,status);
+    item.append(
+  title,
+  total,
+  commissionText,
+  earning,
+  status,
+  paymentStatus,
+  sellerPaidStatus
+);
     box.appendChild(item);
   });
 }
