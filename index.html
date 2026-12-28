@@ -343,7 +343,8 @@ function makeElement(tag, className, text) {
   return element;
 }
 
-document.getElementById("trackOrderButton").addEventListener("click", async () => {
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("trackOrderButton").addEventListener("click", async () => {
   const orderId = document.getElementById("trackOrderId").value.trim();
   const phone = document.getElementById("trackPhone").value.trim();
   const result = document.getElementById("trackingResult");
@@ -416,10 +417,10 @@ if (status === "Cancelled") {
   }
 }
 
+  });
 });
 
 let isApprovedReseller = false;
-
 
 async function loadProducts() {
   productList.replaceChildren(
