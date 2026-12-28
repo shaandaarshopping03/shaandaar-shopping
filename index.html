@@ -918,8 +918,9 @@ function showCart() {
 }
 
 
-document.getElementById("sellerApplicationForm")
-  .addEventListener("submit", async function(event) {
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("sellerApplicationForm")
+    .addEventListener("submit", async function(event) {
     event.preventDefault();
 
     const name = document.getElementById("sellerName").value.trim();
@@ -962,8 +963,8 @@ document.getElementById("sellerApplicationForm")
     this.reset();
     button.disabled = false;
     button.textContent = "Apply as Seller";
-  });
-
+    });
+});
 
 async function orderWhatsApp() {
   if (cart.length === 0) {
