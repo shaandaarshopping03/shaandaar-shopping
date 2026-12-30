@@ -318,9 +318,10 @@ async function loadSellerProducts() {
   box.textContent = "Loading seller products...";
 
   const { data, error } = await db
-    .from("seller_products")
-    .select("*")
-    .order("created_at", { ascending: false });
+  .from("seller_products")
+  .select("*")
+  .eq("is_deleted", false)
+  .order("created_at", { ascending: false });
 
   if (error) {
     box.textContent = "Error: " + error.message;
