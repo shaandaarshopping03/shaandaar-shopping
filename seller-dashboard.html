@@ -326,7 +326,14 @@ async function loadProducts(){
       item.prepend(img);
     }
 
-    box.appendChild(item);
+    const editBtn = document.createElement("button");
+editBtn.textContent = "✏️ Edit Product";
+editBtn.style.marginTop = "8px";
+
+editBtn.onclick = () => editSellerProduct(product);
+
+item.appendChild(editBtn);
+box.appendChild(item);
   });
 }
 
