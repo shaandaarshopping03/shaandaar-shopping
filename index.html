@@ -449,6 +449,7 @@ alert("Product loading error: " + error.message);
     .from("seller_products")
     .select("id,seller_id,name,description,mrp,selling_price,image_url,category,stock,created_at")
     .eq("status", "approved")
+    .eq("is_deleted", false)
     .gt("stock", 0)
     .order("created_at", { ascending: false });
 
