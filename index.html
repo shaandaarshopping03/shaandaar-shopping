@@ -657,20 +657,94 @@ if (visibleProducts.length === 0) {
 
 visibleProducts.forEach(product => {
     const card = makeElement("div", "card");
-    const photo = makeElement("div", "photo");
+    
+const photo = makeElement("div", "photo");
 
-    if (product.image_url) {
-      const img = document.createElement("img");
-      img.src = product.image_url;
-      img.alt = product.name || "Product photo";
-      img.loading = "lazy";
-      img.onerror = () => {
-        photo.textContent = "🛍️";
-      };
-      photo.appendChild(img);
-    } else {
-      photo.textContent = "🛍️";
+const productImages = Array.isArray(product.image_urls) &&
+  product.image_urls.length
+    ? product.image_urls
+    : (product.image_url ? [product.image_url] : []);
+
+let currentImageIndex = 0;
+
+if (productImages.length) {
+
+  const galleryImage = document.createElement("img");
+  galleryImage.src = productImages[0];
+  galleryImage.alt = product.name || "Product photo";
+  galleryImage.loading = "lazy";
+  galleryImage.style.cursor = "pointer";
+
+  galleryImage.onerror = () => {
+    galleryImage.style.display = "none";
+  };
+
+  photo.appendChild(galleryImage);
+
+  if (productImages.length > 1) {
+
+    const controls = makeElement("div", "gallery-controls");
+
+    const previous = makeElement("button", "", "❮");
+    const counter = makeElement(
+      "span",
+      "",
+      "1 / " + productImages.length
+    );
+    const next = makeElement("button", "", "❯");
+
+    function showImage(index) {
+      currentImageIndex =
+        (index + productImages.length) % productImages.length;
+
+      galleryImage.src = productImages[currentImageIndex];
+      counter.textContent =
+        (currentImageIndex + 1) + " / " + productImages.length;
     }
+
+    previous.addEventListener("click", () => {
+      showImage(currentImageIndex - 1);
+    });
+
+    next.addEventListener("click", () => {
+      showImage(currentImageIndex + 1);
+    });
+
+    controls.appendChild(previous);
+    controls.appendChild(counter);
+    controls.appendChild(next);
+
+    photo.appendChild(controls);
+  }
+
+  galleryImage.addEventListener("click", () => {
+    const viewer = document.createElement("div");
+    viewer.style.cssText =
+      "position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:15px;";
+
+    const largeImage = document.createElement("img");
+    largeImage.src = productImages[currentImageIndex];
+    largeImage.style.cssText =
+      "max-width:95%;max-height:75vh;object-fit:contain;";
+
+    const close = makeElement("button", "", "✕ Close");
+    close.style.marginTop = "20px";
+
+    close.addEventListener("click", () => viewer.remove());
+
+    viewer.addEventListener("click", event => {
+      if (event.target === viewer) viewer.remove();
+    });
+
+    viewer.appendChild(largeImage);
+    viewer.appendChild(close);
+    document.body.appendChild(viewer);
+  });
+
+} else {
+  photo.textContent = "🛍️";
+}
+
 
     card.appendChild(photo);
     card.appendChild(makeElement("h3", "", product.name || "Product"));
