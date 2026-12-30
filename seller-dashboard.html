@@ -189,7 +189,9 @@ button:hover{opacity:.85}
   id="productImageFile"
   type="file"
   accept="image/jpeg,image/png,image/webp"
+  multiple
 >
+<p>Maximum 5 photos allowed. Each photo must be below 5 MB.</p>
 
 <div id="productImagePreview" style="margin-top:10px;">
 </div>
@@ -560,39 +562,175 @@ item.appendChild(actions);
   });
 }
 
+
 const imageInput = document.getElementById("productImageFile");
 const imagePreview = document.getElementById("productImagePreview");
 
-// Product photo preview
+// Multiple Product Photo Preview
 imageInput.addEventListener("change", function(){
 
   imagePreview.replaceChildren();
 
-  const file = this.files[0];
+  const files = Array.from(this.files);
 
-  if(!file) return;
-
-  if(file.size > 5 * 1024 * 1024){
-    message("Image size must be below 5 MB.",true);
+  if(files.length > 5){
+    message("Maximum 5 photos allowed.",true);
     this.value = "";
     return;
   }
 
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
-    message("Only JPG, PNG and WEBP images allowed.",true);
-    this.value = "";
-    return;
+  for(const file of files){
+
+    if(file.size > 5 * 1024 * 1024){
+      message("Each image must be below 5 MB.",true);
+      this.value = "";
+      imagePreview.replaceChildren();
+      return;
+    }
+
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+      message("Only JPG, PNG and WEBP images allowed.",true);
+      this.value = "";
+      imagePreview.replaceChildren();
+      return;
+    }
+
   }
 
-  const img = document.createElement("img");
-  img.src = URL.createObjectURL(file);
-  img.style.width = "120px";
-  img.style.height = "120px";
-  img.style.objectFit = "cover";
-  img.style.borderRadius = "10px";
+  files.forEach(file => {
 
-  imagePreview.appendChild(img);
+    const img = document.createElement("img");
+
+    img.src = URL.createObjectURL(file);
+    img.style.width = "120px";
+    img.style.height = "120px";
+    img.style.objectFit = "cover";
+    img.style.borderRadius = "10px";
+    img.style.margin = "5px";
+
+    imagePreview.appendChild(img);
+
+  });
+
 });
+
+
+// Product Submit Function
+document.getElementById("productForm")
+.addEventListener("submit",async function(event){
+
+  event.preventDefault();
+
+  if(!currentUser || !sellerProfile || !sellerProfile.active){
+    message("Seller approval required.",true);
+    return;
+  }
+
+  const submitButton = this.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = "Uploading...";
+
+  try {
+
+    const imageFiles = Array.from(imageInput.files);
+
+    if(imageFiles.length > 5){
+      throw new Error("Maximum 5 photos allowed.");
+    }
+
+    const imageUrls = [];
+
+    for(let i = 0; i < imageFiles.length; i++){
+
+      const imageFile = imageFiles[i];
+
+      if(imageFile.size > 5 * 1024 * 1024){
+        throw new Error("Each image must be below 5 MB.");
+      }
+
+      if(!["image/jpeg","image/png","image/webp"].includes(imageFile.type)){
+        throw new Error("Only JPG, PNG and WEBP images allowed.");
+      }
+
+      const extension = imageFile.type === "image/jpeg"
+        ? "jpg"
+        : imageFile.type.split("/")[1];
+
+      const filePath =
+        currentUser.id + "/" +
+        Date.now() + "-" + i + "." + extension;
+
+      const {error:uploadError} = await db.storage
+        .from("product-images")
+        .upload(filePath,imageFile,{
+          cacheControl:"3600",
+          upsert:false,
+          contentType:imageFile.type
+        });
+
+      if(uploadError){
+        throw uploadError;
+      }
+
+      const {data:urlData} = db.storage
+        .from("product-images")
+        .getPublicUrl(filePath);
+
+      imageUrls.push(urlData.publicUrl);
+
+    }
+
+    const product = {
+      seller_id:currentUser.id,
+      name:document.getElementById("productName").value.trim(),
+      description:document.getElementById("productDescription").value.trim(),
+      mrp:Number(document.getElementById("productMrp").value || 0),
+      selling_price:Number(document.getElementById("productPrice").value),
+      category:document.getElementById("productCategory").value.trim(),
+      stock:Number(document.getElementById("productStock").value || 0),
+
+      // First photo for old website compatibility
+      image_url:imageUrls.length ? imageUrls[0] : null,
+
+      // All product photos
+      image_urls:imageUrls,
+
+      status:"pending"
+    };
+
+    if(!product.name || product.selling_price <= 0){
+      throw new Error("Enter valid product name and price.");
+    }
+
+    const {error} = await db
+      .from("seller_products")
+      .insert(product);
+
+    if(error){
+      throw error;
+    }
+
+    message("Product submitted successfully for admin approval!");
+
+    this.reset();
+    imagePreview.replaceChildren();
+    document.getElementById("productStock").value = 1;
+
+    await loadProducts();
+
+  } catch(error){
+
+    message("Product error: " + error.message,true);
+
+  } finally {
+
+    submitButton.disabled = false;
+    submitButton.textContent = "SUBMIT FOR APPROVAL";
+
+  }
+
+});
+
 
 
 // Product Submit Function
