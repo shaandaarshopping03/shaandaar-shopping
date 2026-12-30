@@ -698,9 +698,17 @@ document.getElementById("productForm")
       status:"pending"
     };
 
-    if(!product.name || product.selling_price <= 0){
-      throw new Error("Enter valid product name and price.");
-    }
+    if(
+  !product.name ||
+  !Number.isFinite(product.selling_price) ||
+  product.selling_price <= 0
+){
+  throw new Error(
+    "Name: " + product.name +
+    " | Selling Price: " +
+    document.getElementById("productPrice").value
+  );
+}
 
     const {error} = await db
       .from("seller_products")
