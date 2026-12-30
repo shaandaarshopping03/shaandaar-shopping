@@ -286,7 +286,8 @@ async function loadProducts(){
     .from("seller_products")
     .select("*")
     .eq("seller_id",currentUser.id)
-    .order("created_at",{ascending:false});
+.eq("is_deleted",false)
+.order("created_at",{ascending:false});
 
   if(error){
     box.textContent = "Products loading error: " + error.message;
