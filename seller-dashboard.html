@@ -184,8 +184,19 @@ button:hover{opacity:.85}
     <label>Stock Quantity</label>
     <input id="productStock" type="number" min="0" value="1">
 
-    <label>Product Image URL</label>
-    <input id="productImage" type="url">
+    <label>Upload Product Photo</label>
+<input
+  id="productImageFile"
+  type="file"
+  accept="image/jpeg,image/png,image/webp"
+>
+
+<div id="productImagePreview" style="margin-top:10px;">
+</div>
+
+<p class="small">
+  JPG, PNG, WEBP only. Maximum 5 MB.
+</p>
 
     <button type="submit">SUBMIT FOR APPROVAL</button>
   </form>
@@ -317,6 +328,7 @@ async function loadProducts(){
     box.appendChild(item);
   });
 }
+
 function createOrderButton(orderId, label, newStatus){
 
   const button = document.createElement("button");
@@ -486,6 +498,42 @@ item.appendChild(actions);
   });
 }
 
+const imageInput = document.getElementById("productImageFile");
+const imagePreview = document.getElementById("productImagePreview");
+
+// Product photo preview
+imageInput.addEventListener("change", function(){
+
+  imagePreview.replaceChildren();
+
+  const file = this.files[0];
+
+  if(!file) return;
+
+  if(file.size > 5 * 1024 * 1024){
+    message("Image size must be below 5 MB.",true);
+    this.value = "";
+    return;
+  }
+
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    message("Only JPG, PNG and WEBP images allowed.",true);
+    this.value = "";
+    return;
+  }
+
+  const img = document.createElement("img");
+  img.src = URL.createObjectURL(file);
+  img.style.width = "120px";
+  img.style.height = "120px";
+  img.style.objectFit = "cover";
+  img.style.borderRadius = "10px";
+
+  imagePreview.appendChild(img);
+});
+
+
+// Product Submit Function
 document.getElementById("productForm")
 .addEventListener("submit",async function(event){
 
@@ -496,38 +544,95 @@ document.getElementById("productForm")
     return;
   }
 
-  const product = {
-    seller_id:currentUser.id,
-    name:document.getElementById("productName").value.trim(),
-    description:document.getElementById("productDescription").value.trim(),
-    mrp:Number(document.getElementById("productMrp").value || 0),
-    selling_price:Number(document.getElementById("productPrice").value),
-    category:document.getElementById("productCategory").value.trim(),
-    stock:Number(document.getElementById("productStock").value || 0),
-    image_url:document.getElementById("productImage").value.trim() || null,
-    status:"pending"
-  };
+  const submitButton = this.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = "Uploading...";
 
-  if(!product.name || product.selling_price <= 0){
-    message("Enter valid product name and price.",true);
-    return;
-  }
+  try {
 
-  const {error} = await db
-    .from("seller_products")
-    .insert(product);
+    const imageFile = imageInput.files[0];
+    let imageUrl = null;
 
-  if(error){
+    if(imageFile){
+
+      if(imageFile.size > 5 * 1024 * 1024){
+        throw new Error("Image size must be below 5 MB.");
+      }
+
+      if(!["image/jpeg","image/png","image/webp"].includes(imageFile.type)){
+        throw new Error("Only JPG, PNG and WEBP images allowed.");
+      }
+
+      const extension = imageFile.type === "image/jpeg"
+        ? "jpg"
+        : imageFile.type.split("/")[1];
+
+      const filePath =
+        currentUser.id + "/" +
+        Date.now() + "." + extension;
+
+      const {error:uploadError} = await db.storage
+        .from("product-images")
+        .upload(filePath,imageFile,{
+          cacheControl:"3600",
+          upsert:false,
+          contentType:imageFile.type
+        });
+
+      if(uploadError){
+        throw uploadError;
+      }
+
+      const {data:urlData} = db.storage
+        .from("product-images")
+        .getPublicUrl(filePath);
+
+      imageUrl = urlData.publicUrl;
+    }
+
+    const product = {
+      seller_id:currentUser.id,
+      name:document.getElementById("productName").value.trim(),
+      description:document.getElementById("productDescription").value.trim(),
+      mrp:Number(document.getElementById("productMrp").value || 0),
+      selling_price:Number(document.getElementById("productPrice").value),
+      category:document.getElementById("productCategory").value.trim(),
+      stock:Number(document.getElementById("productStock").value || 0),
+      image_url:imageUrl,
+      status:"pending"
+    };
+
+    if(!product.name || product.selling_price <= 0){
+      throw new Error("Enter valid product name and price.");
+    }
+
+    const {error} = await db
+      .from("seller_products")
+      .insert(product);
+
+    if(error){
+      throw error;
+    }
+
+    message("Product submitted successfully for admin approval!");
+
+    this.reset();
+    imagePreview.replaceChildren();
+    document.getElementById("productStock").value = 1;
+
+    await loadProducts();
+
+  } catch(error){
+
     message("Product error: " + error.message,true);
-    return;
+
+  } finally {
+
+    submitButton.disabled = false;
+    submitButton.textContent = "SUBMIT FOR APPROVAL";
+
   }
 
-  message("Product submitted successfully for admin approval!");
-
-  this.reset();
-  document.getElementById("productStock").value = 1;
-
-  await loadProducts();
 });
 
 document.getElementById("logoutBtn")
