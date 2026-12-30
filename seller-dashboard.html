@@ -337,6 +337,60 @@ box.appendChild(item);
   });
 }
 
+async function editSellerProduct(product) {
+
+  const name = prompt("Product Name:", product.name);
+  if (name === null) return;
+
+  const mrp = prompt("MRP:", product.mrp);
+  if (mrp === null) return;
+
+  const price = prompt("Selling Price:", product.selling_price);
+  if (price === null) return;
+
+  const description = prompt("Description:", product.description || "");
+  if (description === null) return;
+
+  const category = prompt("Category:", product.category || "");
+  if (category === null) return;
+
+  const stock = prompt("Stock:", product.stock);
+  if (stock === null) return;
+
+  const updatedProduct = {
+    name: name.trim(),
+    mrp: Number(mrp),
+    selling_price: Number(price),
+    description: description.trim(),
+    category: category.trim(),
+    stock: Number(stock)
+  };
+
+  if (!updatedProduct.name ||
+      updatedProduct.mrp < 0 ||
+      updatedProduct.selling_price <= 0 ||
+      !Number.isInteger(updatedProduct.stock) ||
+      updatedProduct.stock < 0) {
+    alert("Please enter valid product details.");
+    return;
+  }
+
+  const { error } = await db
+    .from("seller_products")
+    .update(updatedProduct)
+    .eq("id", product.id)
+    .eq("seller_id", currentUser.id)
+    .eq("is_deleted", false);
+
+  if (error) {
+    alert("Product Update Error: " + error.message);
+    return;
+  }
+
+  alert("Product updated successfully!");
+  await loadProducts();
+}
+
 function createOrderButton(orderId, label, newStatus){
 
   const button = document.createElement("button");
