@@ -381,26 +381,25 @@ card.appendChild(deleteBtn);
 async function deleteSellerProduct(id) {
 
   const confirmDelete = confirm(
-    "Permanently remove this product? Old orders will remain safe."
+    "Remove this product from the website? Old orders will remain safe."
   );
 
   if (!confirmDelete) return;
 
   const { error } = await db
     .from("seller_products")
-    .delete()
+    .update({ is_deleted: true })
     .eq("id", id);
 
   if (error) {
-    alert("Delete Error: " + error.message);
+    alert("Remove Error: " + error.message);
     return;
   }
 
-  alert("Seller product deleted successfully!");
+  alert("Product removed successfully!");
 
   await loadSellerProducts();
 }
-
 
 async function updateSellerProductStatus(id, newStatus) {
   const { error } = await db
