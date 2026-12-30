@@ -430,7 +430,7 @@ async function loadProducts() {
   // 1. Normal products load
   const { data, error } = await db
     .from("products")
-    .select("id,name,description,mrp,selling_price,image_url,category,stock")
+    .select("id,name,description,mrp,selling_price,image_url,image_urls,category,stock")
     .eq("is_active", true)
     .order("created_at", { ascending: false });
 
