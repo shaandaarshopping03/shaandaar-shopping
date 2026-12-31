@@ -321,12 +321,41 @@ async function loadProducts(){
 
     item.append(title,price,status);
 
-    if(product.image_url){
-      const img = document.createElement("img");
-      img.src = product.image_url;
-      img.alt = product.name;
-      item.prepend(img);
-    }
+    const productImages =
+  Array.isArray(product.image_urls) && product.image_urls.length
+    ? product.image_urls
+    : (product.image_url ? [product.image_url] : []);
+
+if(productImages.length){
+
+  const gallery = document.createElement("div");
+  gallery.style.display = "flex";
+  gallery.style.flexWrap = "wrap";
+  gallery.style.gap = "8px";
+  gallery.style.marginTop = "10px";
+
+  productImages.forEach((url,index) => {
+
+    const img = document.createElement("img");
+
+    img.src = url;
+    img.alt = product.name + " Photo " + (index + 1);
+    img.style.width = "110px";
+    img.style.height = "110px";
+    img.style.objectFit = "cover";
+    img.style.borderRadius = "8px";
+    img.style.cursor = "pointer";
+
+    img.onclick = () => {
+      window.open(url,"_blank");
+    };
+
+    gallery.appendChild(img);
+
+  });
+
+  item.prepend(gallery);
+}
 
     const editBtn = document.createElement("button");
 editBtn.textContent = "✏️ Edit Product";
