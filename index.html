@@ -447,7 +447,7 @@ alert("Product loading error: " + error.message);
   // 2. Approved seller products load
   const { data: sellerData, error: sellerError } = await db
     .from("seller_products")
-    .select("id,seller_id,name,description,mrp,selling_price,image_url,category,stock,created_at")
+    .select("id,seller_id,name,description,mrp,selling_price,image_url,image_urls,category,stock,created_at")
     .eq("status", "approved")
     .eq("is_deleted", false)
     .gt("stock", 0)
